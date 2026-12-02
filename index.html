@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>寶可夢全科對戰大廳 v3.3</title>
+  <title>寶可夢全科對戰大廳 v3.4</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background: #1b1b2f; color: #333; display: flex; justify-content: center; padding: 12px; margin: 0; user-select: none; overflow-x: hidden; }
     .card { background: #fdfdfd; padding: 18px; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); max-width: 720px; width: 100%; position: relative; min-height: 580px; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; border: 4px solid #ffcb05; }
@@ -47,6 +47,19 @@
     .player-select-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-top: 8px; }
     .btn-player { background: #2e7d32; font-size: 16px; padding: 15px 10px; border: 2px solid #a5d6a7; }
     .btn-player:hover:not(:disabled) { background: #1b5e20; }
+
+    /* 遊戲模式切換雙卡片區 */
+    .game-hub-box { background: #f0f4f8; border: 2px solid #2a75bb; border-radius: 12px; padding: 10px; margin-bottom: 12px; }
+    .game-hub-title { font-size: 13px; font-weight: bold; color: #1c4b7a; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .game-hub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .hub-card { border-radius: 10px; padding: 10px 12px; cursor: pointer; border: 2px solid transparent; transition: transform 0.12s, box-shadow 0.15s; text-align: left; }
+    .hub-card:active { transform: scale(0.98); }
+    .hub-card.pokemon-mode { background: #e8f0fe; border-color: #2a75bb; color: #1c4b7a; box-shadow: 0 3px 8px rgba(42,117,187,0.18); }
+    .hub-card.tower-mode { background: linear-gradient(135deg, #fff8e1 0%, #ffecb3 100%); border-color: #f57c00; color: #bf360c; box-shadow: 0 3px 8px rgba(245,124,0,0.22); }
+    .hub-card.tower-mode:hover { background: linear-gradient(135deg, #ffecb3 0%, #ffe082 100%); }
+    .hub-card-head { font-size: 15px; font-weight: 800; display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px; }
+    .hub-card-sub { font-size: 11px; opacity: 0.85; line-height: 1.35; }
+    .hub-badge { font-size: 10px; padding: 2px 6px; border-radius: 8px; font-weight: bold; }
 
     /* 科目與課次選單 */
     .grid-buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; margin-top: 10px; }
@@ -100,7 +113,7 @@
     .modal-card h2 { color: #2a75bb; margin-top: 0; }
     .pwd-input { width: 100%; font-size: 22px; text-align: center; letter-spacing: 6px; padding: 10px; border: 2px solid #2a75bb; border-radius: 10px; margin: 10px 0; font-weight: bold; }
   </style>
-<script type="text/javascript" nonce="2eb92440d4cf40248200c529584" src="//local.adguard.org?ts=1796192170008&amp;type=content-script&amp;dmn=contribution.usercontent.google.com&amp;url=https%3A%2F%2Fcontribution.usercontent.google.com%2Fdownload%3Fc%3DCgxiYXJkX3N0b3JhZ2USUBINcmVzcG9uc2VfZGF0YRo_CjBjOWM4NWJkYzAwOGIwMTFiMDAwNjYxYTBiZjdhYjlkYjAxYWY4NzhiZTQxMzA1ZmMSCxIHEPeonfyaBRgB%26filename%3Dindex.html%26opi%3D103135050&amp;app=chrome.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1&amp;stealth=1&amp;st-dnt"></script><script type="text/javascript" nonce="2eb92440d4cf40248200c529584" src="//local.adguard.org?ts=1796192170008&amp;name=AdGuard%20Extra&amp;type=user-script"></script></head>
+</head>
 <body>
 
 <div id="toastBanner" class="toast-banner">☁️ 通知</div>
@@ -126,7 +139,7 @@
   <!-- 頁面 1: 雲端連線與多人 PK 登入區 -->
   <div id="viewLogin" class="view active">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-      <span style="background:#2a75bb; color:#ffcb05; font-size:12px; font-weight:bold; padding:3px 9px; border-radius:12px;">大廳版 v3.3</span>
+      <span style="background:#2a75bb; color:#ffcb05; font-size:12px; font-weight:bold; padding:3px 9px; border-radius:12px;">大廳版 v3.4</span>
       <button class="btn-nav" style="background:#00897b; font-size:12px; padding:4px 10px;" onclick="forceReloadLatest()">🔄 檢查並更新最新版</button>
     </div>
     <h1>⚡ 寶可夢全科對戰競賽</h1>
@@ -165,6 +178,29 @@
     <div class="cloud-rule-badge">
       <span>☁️ 雲端難度：<strong id="cloudRuleText">HP 1.0x / ATK 1.0x</strong></span>
       <span>每 <strong id="cloudRoundsText">10</strong> 題背景存檔</span>
+    </div>
+
+    <!-- 雙遊戲模式切換大廳 -->
+    <div class="game-hub-box">
+      <div class="game-hub-title">
+        <span>🎮 選擇遊戲玩法（共用題庫、積分與圖鑑）</span>
+      </div>
+      <div class="game-hub-grid">
+        <div class="hub-card pokemon-mode" onclick="backToSubjects()">
+          <div class="hub-card-head">
+            <span>⚡ 寶可夢對戰</span>
+            <span class="hub-badge" style="background:#2a75bb; color:#fff;">當前模式</span>
+          </div>
+          <div class="hub-card-sub">選擇科目與課次，挑戰完整賽、進步賽並捕獲新寶可夢</div>
+        </div>
+        <div class="hub-card tower-mode" onclick="launchTowerDefense()">
+          <div class="hub-card-head">
+            <span>🏰 元素精靈塔防</span>
+            <span class="hub-badge" style="background:#e65100; color:#fff;">點擊開戰 ➡</span>
+          </div>
+          <div class="hub-card-sub">答題賺水晶建造元素砲塔，派已捕獲的寶可夢守衛城堡！</div>
+        </div>
+      </div>
     </div>
 
     <!-- 步驟 A: 選科目 -->
@@ -443,6 +479,21 @@
     renderChatMessages();
     refreshChatMessages(false);
     backToSubjects();
+  }
+
+  /* 跳轉至元素精靈塔防戰 */
+  function launchTowerDefense() {
+    if (!currentPlayer) return;
+    saveSessionContext(false);
+    const url = localStorage.getItem(STORAGE_URL_KEY) || DEFAULT_GAS_URL;
+    localStorage.setItem(STORAGE_URL_KEY, url);
+    localStorage.setItem("CURRENT_PLAYER", currentPlayer.name);
+    const params = new URLSearchParams({
+      player: currentPlayer.name,
+      subject: currentSubject || "ALL",
+      lesson: currentLesson || "ALL"
+    });
+    window.location.href = `tower_defense.html?${params.toString()}`;
   }
 
   /* 聊天室功能 */
@@ -744,7 +795,7 @@
     return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   }
   function escapeAttr(str) {
-    return String(str).replace(/'/g, "\'");
+    return String(str).replace(/'/g, "\\'");
   }
 </script>
 </body>
