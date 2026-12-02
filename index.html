@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>寶可夢全科對戰競賽平台 v3.1</title>
+  <title>寶可夢全科對戰競賽平台 v3.2</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background: #1b1b2f; color: #333; display: flex; justify-content: center; padding: 12px; margin: 0; user-select: none; overflow-x: hidden; }
     .card { background: #fdfdfd; padding: 18px; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); max-width: 720px; width: 100%; position: relative; min-height: 600px; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; border: 4px solid #ffcb05; }
@@ -167,7 +167,7 @@
     .confetti { position: absolute; width: 10px; height: 10px; opacity: 0; }
     @keyframes confetti-fall { 0% { transform: translateY(-100px) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
   </style>
-<script type="text/javascript" nonce="2eb92440d4cf40248200c529584" src="//local.adguard.org?ts=1796191429950&amp;type=content-script&amp;dmn=contribution.usercontent.google.com&amp;url=https%3A%2F%2Fcontribution.usercontent.google.com%2Fdownload%3Fc%3DCgxiYXJkX3N0b3JhZ2USUBINcmVzcG9uc2VfZGF0YRo_CjA0ZWQyMzE2N2RkMTdhOWU1MDAwNjYxYTA3ZDA4NzBhZjA3ZjU2MjkxZTIyYjRhNTkSCxIHEPeonfyaBRgB%26filename%3Dindex.html%26opi%3D103135050&amp;app=chrome.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1&amp;stealth=1&amp;st-dnt"></script><script type="text/javascript" nonce="2eb92440d4cf40248200c529584" src="//local.adguard.org?ts=1796191429950&amp;name=AdGuard%20Extra&amp;type=user-script"></script></head>
+<script type="text/javascript" nonce="2eb92440d4cf40248200c529584" src="//local.adguard.org?ts=1796192170008&amp;type=content-script&amp;dmn=contribution.usercontent.google.com&amp;url=https%3A%2F%2Fcontribution.usercontent.google.com%2Fdownload%3Fc%3DCgxiYXJkX3N0b3JhZ2USUBINcmVzcG9uc2VfZGF0YRo_CjA1OGIyMjZlNzE1MGMyMTIxMDAwNjYxYTA5NWNhZDdlMDAxYWY5MTA4MGMxYjQ0ZjUSCxIHEPeonfyaBRgB%26filename%3Dindex.html%26opi%3D103135050&amp;app=chrome.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1&amp;stealth=1&amp;st-dnt"></script><script type="text/javascript" nonce="2eb92440d4cf40248200c529584" src="//local.adguard.org?ts=1796192170008&amp;name=AdGuard%20Extra&amp;type=user-script"></script></head>
 <body onclick="initAudioOnFirstClick()">
 
 <audio id="bgmPlayer" loop preload="auto">
@@ -214,18 +214,20 @@
   <!-- 頁面 1: 雲端連線與多人 PK 登入大廳 -->
   <div id="viewLogin" class="view active">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-      <span style="background:#2a75bb; color:#ffcb05; font-size:12px; font-weight:bold; padding:3px 9px; border-radius:12px;">版本 v3.1</span>
+      <span style="background:#2a75bb; color:#ffcb05; font-size:12px; font-weight:bold; padding:3px 9px; border-radius:12px;">版本 v3.2</span>
       <button class="btn-nav" style="background:#00897b; font-size:12px; padding:4px 10px;" onclick="forceReloadLatest()">🔄 檢查並更新最新版</button>
     </div>
     <h1>⚡ 寶可夢全科對戰競賽</h1>
 
-    <div class="url-box" id="urlSetupBox">
-      <div style="font-size:13px; font-weight:bold; color:#1c4b7a;">🔗 Google Apps Script 連線網址：</div>
-      <div class="url-row">
-        <input type="text" id="apiUrlInput" placeholder="貼上 https://script.google.com/macros/s/.../exec">
-        <button onclick="connectCloud()">連線</button>
+    <div class="url-box" id="urlSetupBox" style="padding:10px 12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div id="connStatusText" style="font-size:13px; font-weight:bold; color:#2a75bb;">⏳ 正在自動連線至雲端題庫...</div>
+        <button class="btn-nav" style="background:#5f6368; font-size:11px; padding:3px 8px;" onclick="toggleUrlInput()">⚙️ 網址設定</button>
       </div>
-      <div id="connStatusText" style="font-size:12px; color:#555; margin-top:5px;">尚未連線，請貼上網址後點擊連線。</div>
+      <div class="url-row" id="urlInputRow" style="display:none; margin-top:8px;">
+        <input type="text" id="apiUrlInput" placeholder="貼上 https://script.google.com/macros/s/.../exec">
+        <button onclick="connectCloud()">重新連線</button>
+      </div>
     </div>
 
     <div class="pk-board">
@@ -364,6 +366,7 @@
 
 <script>
   const STORAGE_URL_KEY = "pokemon_quiz_gas_url";
+  const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbxdHKFVPA9Loz6MGtnv7VqL_suyyRi44GCBMWl71u6YnemnB07duk1b8RqQWb-MMKGTEA/exec";
 
   // 雲端全域資料與設定
   let allQuestions = [];
@@ -443,6 +446,11 @@
     setTimeout(() => { el.style.display = "none"; }, 2600);
   }
 
+  function toggleUrlInput() {
+    const row = document.getElementById("urlInputRow");
+    row.style.display = (row.style.display === "none") ? "flex" : "none";
+  }
+
   function forceReloadLatest() {
     if (typeof pendingRounds !== "undefined" && pendingRounds > 0) {
       if (!confirm(`目前還有 ${pendingRounds} 題戰績尚未同步，確定要直接重新整理載入最新版嗎？`)) return;
@@ -452,9 +460,9 @@
   }
 
   window.onload = function() {
-    const savedUrl = localStorage.getItem(STORAGE_URL_KEY);
-    if (savedUrl) {
-      document.getElementById("apiUrlInput").value = savedUrl;
+    const targetUrl = localStorage.getItem(STORAGE_URL_KEY) || DEFAULT_GAS_URL;
+    if (targetUrl) {
+      document.getElementById("apiUrlInput").value = targetUrl;
       connectCloud();
     }
   };
@@ -467,7 +475,11 @@
 
   /* 1. 連線 Google Apps Script */
   async function connectCloud() {
-    const url = document.getElementById("apiUrlInput").value.trim();
+    let url = document.getElementById("apiUrlInput").value.trim();
+    if (!url && DEFAULT_GAS_URL) {
+      url = DEFAULT_GAS_URL;
+      document.getElementById("apiUrlInput").value = url;
+    }
     const statusEl = document.getElementById("connStatusText");
     if (!url || !url.startsWith("https://script.google.com/")) {
       statusEl.style.color = "#c62828";
