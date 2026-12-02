@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>寶可夢元素塔防保衛戰</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --card: #334155;
+    --accent: #38bdf8;
+    --gold: #fbbf24;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --text: #f8fafc;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+  header {
+    background: linear-gradient(90deg, #1e293b, #0f172a);
+    border-bottom: 1px solid #334155;
+    padding: 10px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .title-group { display: flex; align-items: center; gap: 10px; }
+  .title-group h1 { margin: 0; font-size: 1.15rem; color: var(--gold); }
+  .badge {
+    background: #0284c7;
+    color: #fff;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: bold;
+  }
+  .btn {
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: transform 0.1s, opacity 0.2s;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); color: #0f172a; }
+  .btn-gold { background: var(--gold); color: #0f172a; }
+  .btn-success { background: var(--success); color: #052e16; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-ghost { background: #334155; color: #f8fafc; }
+
+  .container {
+    max-width: 1080px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 12px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* 關卡與科目選擇區 */
+  .setup-bar {
+    background: var(--panel);
+    border: 1px solid #334155;
+    border-radius: 12px;
+    padding: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .setup-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  select {
+    background: #0f172a;
+    color: #fff;
+    border: 1px solid #475569;
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 0.9rem;
+  }
+
+  /* 狀態列 */
+  .hud {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .hud-item {
+    background: var(--panel);
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 8px 12px;
+    text-align: center;
+  }
+  .hud-label { font-size: 0.75rem; color: var(--muted); }
+  .hud-val { font-size: 1.15rem; font-weight: 800; margin-top: 2px; }
+
+  /* 戰場主區域 */
+  .battle-layout {
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 12px;
+  }
+  @media (max-width: 820px) {
+    .battle-layout { grid-template-columns: 1fr; }
+  }
+
+  .canvas-wrap {
+    background: #0b1120;
+    border: 2px solid #334155;
+    border-radius: 14px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+  }
+  canvas {
+    width: 100%;
+    max-width: 720px;
+    height: auto;
+    aspect-ratio: 16 / 10;
+    border-radius: 10px;
+    background: #14532d;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .canvas-tip {
+    font-size: 0.82rem;
+    color: var(--muted);
+    margin-top: 6px;
+    text-align: center;
+  }
+
+  /* 右側操作與防禦塔面板 */
+  .side-panel {
+    background: var(--panel);
+    border: 1px solid #334155;
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .panel-title { font-weight: 800; font-size: 0.95rem; color: var(--accent); border-bottom: 1px solid #334155; padding-bottom: 6px; }
+  .tower-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tower-card {
+    background: #0f172a;
+    border: 2px solid #334155;
+    border-radius: 10px;
+    padding: 8px;
+    cursor: pointer;
+    text-align: center;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .tower-card.selected { border-color: var(--gold); background: #1e293b; }
+  .tower-card.locked { opacity: 0.5; }
+  .tower-icon { font-size: 1.5rem; }
+  .tower-name { font-size: 0.85rem; font-weight: bold; margin-top: 2px; }
+  .tower-cost { font-size: 0.8rem; color: var(--gold); font-weight: bold; }
+  .tower-desc { font-size: 0.72rem; color: var(--muted); margin-top: 3px; line-height: 1.25; }
+
+  .selected-slot-box {
+    background: #0f172a;
+    border: 1px solid #475569;
+    border-radius: 10px;
+    padding: 10px;
+    font-size: 0.85rem;
+  }
+  .action-stack { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+
+  /* 彈窗：答題充能 & 結算 */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.82);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 100;
+  }
+  .modal-backdrop.active { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 2px solid var(--accent);
+    border-radius: 16px;
+    max-width: 560px;
+    width: 100%;
+    padding: 18px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+  }
+  .modal h2 { margin: 0 0 8px 0; font-size: 1.15rem; color: var(--gold); }
+  .q-meta { font-size: 0.8rem; color: var(--muted); margin-bottom: 10px; }
+  .q-text {
+    background: #0f172a;
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 1.05rem;
+    line-height: 1.5;
+    margin-bottom: 12px;
+    border: 1px solid #334155;
+  }
+  .q-img { max-width: 100%; max-height: 180px; border-radius: 8px; display: block; margin: 8px auto; }
+  .opt-list { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .opt-btn {
+    background: #334155;
+    color: #fff;
+    border: 1px solid #475569;
+    border-radius: 10px;
+    padding: 10px 12px;
+    text-align: left;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+  .opt-btn:hover { background: #475569; }
+  .opt-btn.correct { background: #166534; border-color: #22c55e; }
+  .opt-btn.wrong { background: #991b1b; border-color: #ef4444; }
+  .quiz-feedback { margin-top: 10px; font-weight: bold; min-height: 24px; font-size: 0.92rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-group">
+    <h1>🏰 元素精靈塔防保衛戰</h1>
+    <span class="badge" id="playerBadge">選手：載入中...</span>
+  </div>
+  <div style="display:flex; gap:8px;">
+    <button class="btn btn-ghost" onclick="location.href='index_3.html'">⬅ 返回大廳</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- 關卡設定列 -->
+  <div class="setup-bar">
+    <div class="setup-controls">
+      <select id="mapSelect" onchange="initMap()">
+        <option value="0">🗺️ 地圖 1：草原雙彎道（入門）</option>
+        <option value="1">🌋 地圖 2：火山之字峽谷（進階）</option>
+        <option value="2">❄️ 地圖 3：冰原螺旋要塞（挑戰）</option>
+      </select>
+      <select id="subjectSelect" onchange="updateLessonSelect()">
+        <option value="ALL">全部科目</option>
+      </select>
+      <select id="lessonSelect">
+        <option value="ALL">全部課次</option>
+      </select>
+    </div>
+    <div>
+      <span style="font-size:0.85rem; color:#cbd5e1;" id="pokedexSyncTip">已同步寶可夢圖鑑夥伴</span>
+    </div>
+  </div>
+
+  <!-- 戰況數據 HUD -->
+  <div class="hud">
+    <div class="hud-item">
+      <div class="hud-label">🏰 城堡耐久</div>
+      <div class="hud-val" style="color:#f87171;" id="hudLives">10 / 10</div>
+    </div>
+    <div class="hud-item">
+      <div class="hud-label">💎 能量水晶</div>
+      <div class="hud-val" style="color:#fbbf24;" id="hudEnergy">150</div>
+    </div>
+    <div class="hud-item">
+      <div class="hud-label">🌊 進攻波次</div>
+      <div class="hud-val" style="color:#38bdf8;" id="hudWave">第 1 / 5 波</div>
+    </div>
+    <div class="hud-item">
+      <div class="hud-label">🏆 本局積分</div>
+      <div class="hud-val" style="color:#4ade80;" id="hudScore">0</div>
+    </div>
+  </div>
+
+  <!-- 戰場與建造面板 -->
+  <div class="battle-layout">
+    <div class="canvas-wrap">
+      <canvas id="gameCanvas" width="800" height="500"></canvas>
+      <div class="canvas-tip" id="canvasTip">💡 點擊草地上的「虛線圓圈塔位」建造防禦塔，或按右側「答題充能」賺取更多水晶！</div>
+    </div>
+
+    <div class="side-panel">
+      <div class="panel-title">⚡ 選擇防禦塔（點擊地圖塔位建造）</div>
+      <div class="tower-grid" id="towerGrid"></div>
+
+      <div class="selected-slot-box" id="slotInspector">
+        尚未選取戰場上的已建防禦塔。<br>
+        <span style="color:#94a3b8; font-size:0.78rem;">點擊地圖上已建造的砲塔可進行升級或拆除。</span>
+      </div>
+
+      <div class="action-stack">
+        <button class="btn btn-gold" id="btnCharge" onclick="openQuizModal()">📖 答題充能 (+水晶)</button>
+        <button class="btn btn-success" id="btnStartWave" onclick="startNextWave()">⚔️ 開始第 1 波進攻</button>
+        <button class="btn btn-ghost" onclick="resetCurrentGame()">🔄 重新開始本局</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 答題充能彈窗 -->
+<div class="modal-backdrop" id="quizModal">
+  <div class="modal">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h2 id="quizTitle">⚡ 答題充能 (第 1 / 3 題)</h2>
+      <span class="badge" id="quizStreakBadge">連對：0</span>
+    </div>
+    <div class="q-meta" id="quizMeta">科目 / 課次</div>
+    <div class="q-text" id="quizQuestion">題目載入中...</div>
+    <div class="opt-list" id="quizOptions"></div>
+    <div class="quiz-feedback" id="quizFeedback"></div>
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:12px;">
+      <button class="btn btn-primary" id="btnNextQuiz" style="display:none;" onclick="nextQuizStep()">下一題 ➡</button>
+    </div>
+  </div>
+</div>
+
+<!-- 遊戲結算彈窗 -->
+<div class="modal-backdrop" id="resultModal">
+  <div class="modal" style="text-align:center;">
+    <h2 id="resultTitle" style="font-size:1.4rem;">🎉 防衛成功！</h2>
+    <p id="resultDesc" style="color:#cbd5e1; line-height:1.6;"></p>
+    <div style="background:#0f172a; border-radius:12px; padding:12px; margin:12px 0;">
+      <div style="font-size:0.85rem; color:#94a3b8;">本次上傳雲端戰績</div>
+      <div style="font-size:1.3rem; font-weight:800; color:#fbbf24; margin-top:4px;" id="resultScoreText">+0 分</div>
+    </div>
+    <div style="display:flex; gap:10px; justify-content:center;">
+      <button class="btn btn-primary" onclick="closeResultAndReset()">再玩一局</button>
+      <button class="btn btn-ghost" onclick="location.href='index_3.html'">返回大廳</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ★ 請確認此網址與你 index_3.html 的 Google Apps Script 網址一致
+const DEFAULT_GAS_URL = localStorage.getItem("GAS_URL") || "https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec";
+
+// 遊戲全域狀態
+let allQuestions = [];
+let currentPlayer = null;
+let gameSettings = { hpMultiplier: 1.0, atkMultiplier: 1.0 };
+let selectedTowerType = "electric";
+let selectedBuiltTower = null;
+
+let gameState = {
+  lives: 10,
+  maxLives: 10,
+  energy: 160,
+  wave: 1,
+  maxWaves: 5,
+  score: 0,
+  correctCount: 0,
+  isWaveActive: false,
+  isGameOver: false,
+  enemies: [],
+  towers: [],
+  projectiles: [],
+  particles: [],
+  spawnQueue: [],
+  spawnTimer: 0
+};
+
+// 4 種元素防禦塔定義（若玩家已捕獲對應寶可夢，攻擊力額外 +20% 並顯示夥伴名稱）
+const TOWER_DEFS = {
+  electric: {
+    id: "electric",
+    name: "雷電速射塔",
+    pokeId: "0025",
+    pokeName: "皮卡丘",
+    icon: "⚡",
+    cost: 60,
+    range: 135,
+    damage: 16,
+    cooldown: 24, // 幀數 (約0.4秒)
+    color: "#facc15",
+    slow: 0,
+    splash: 0,
+    desc: "攻速極快，適合清理大量快速小怪"
+  },
+  water: {
+    id: "water",
+    name: "寒冰減速塔",
+    pokeId: "0007",
+    pokeName: "傑尼龜",
+    icon: "❄️",
+    cost: 80,
+    range: 130,
+    damage: 12,
+    cooldown: 42,
+    color: "#38bdf8",
+    slow: 0.45, // 減速 45%
+    splash: 45,
+    desc: "附帶冰凍減速光環，拖延敵軍推進"
+  },
+  fire: {
+    id: "fire",
+    name: "烈焰加農砲",
+    pokeId: "0006",
+    pokeName: "噴火龍",
+    icon: "🔥",
+    cost: 110,
+    range: 145,
+    damage: 38,
+    cooldown: 68,
+    color: "#f97316",
+    slow: 0,
+    splash: 75,
+    desc: "大範圍火焰爆炸，專剋密集敵群"
+  },
+  psychic: {
+    id: "psychic",
+    name: "奧術狙擊塔",
+    pokeId: "0150",
+    pokeName: "超夢",
+    icon: "🌟",
+    cost: 140,
+    range: 220,
+    damage: 95,
+    cooldown: 85,
+    color: "#c084fc",
+    slow: 0,
+    splash: 0,
+    desc: "超遠射程單體重擊，專殺高血量 Boss"
+  }
+};
+
+// 3 張戰術地圖（路徑點與可建塔位）
+const MAPS = [
+  {
+    name: "草原雙彎道",
+    bg: "#14532d",
+    pathColor: "#a16207",
+    path: [
+      {x: 0, y: 120}, {x: 620, y: 120}, {x: 620, y: 260},
+      {x: 180, y: 260}, {x: 180, y: 400}, {x: 800, y: 400}
+    ],
+    slots: [
+      {x: 160, y: 60}, {x: 340, y: 60}, {x: 520, y: 60},
+      {x: 280, y: 190}, {x: 480, y: 190},
+      {x: 100, y: 330}, {x: 320, y: 330}, {x: 520, y: 330}, {x: 680, y: 330}
+    ]
+  },
+  {
+    name: "火山之字峽谷",
+    bg: "#451a03",
+    pathColor: "#78350f",
+    path: [
+      {x: 80, y: 0}, {x: 80, y: 420}, {x: 280, y: 420},
+      {x: 280, y: 90}, {x: 520, y: 90}, {x: 520, y: 420},
+      {x: 720, y: 420}, {x: 720, y: 0}
+    ],
+    slots: [
+      {x: 180, y: 140}, {x: 180, y: 300},
+      {x: 400, y: 180}, {x: 400, y: 340},
+      {x: 620, y: 140}, {x: 620, y: 300},
+      {x: 340, y: 465}, {x: 600, y: 465}
+    ]
+  },
+  {
+    name: "冰原螺旋要塞",
+    bg: "#0c4a6e",
+    pathColor: "#334155",
+    path: [
+      {x: 0, y: 70}, {x: 720, y: 70}, {x: 720, y: 430},
+      {x: 100, y: 430}, {x: 100, y: 180}, {x: 580, y: 180},
+      {x: 580, y: 310}, {x: 360, y: 310}
+    ],
+    slots: [
+      {x: 220, y: 125}, {x: 450, y: 125}, {x: 645, y: 140},
+      {x: 645, y: 365}, {x: 420, y: 370}, {x: 200, y: 370},
+      {x: 230, y: 245}, {x: 430, y: 245}
+    ]
+  }
+];
+
+let currentMap = MAPS[0];
+
+// 初始化載入資料
+window.addEventListener("DOMContentLoaded", async () => {
+  initMap();
+  renderTowerCards();
+  await loadCloudData();
+  requestAnimationFrame(gameLoop);
+});
+
+async function loadCloudData() {
+  const savedPlayerName = localStorage.getItem("CURRENT_PLAYER") || "";
+  try {
+    const res = await fetch(DEFAULT_GAS_URL);
+    const data = await res.json();
+    if (data.status === "success") {
+      allQuestions = data.questions || [];
+      gameSettings = data.settings || { hpMultiplier: 1.0, atkMultiplier: 1.0 };
+      const players = data.players || [];
+      currentPlayer = players.find(p => p.name === savedPlayerName) || players[0] || {
+        name: "選手A", totalScore: 0, clearedLessons: [], pokedex: ["0025"], wrongQuestions: {}
+      };
+      document.getElementById("playerBadge").textContent = `選手：${currentPlayer.name} (總分 ${currentPlayer.totalScore})`;
+      populateSubjects();
+      renderTowerCards();
+    }
+  } catch (err) {
+    console.warn("無法連線雲端，切換為離線示範題庫", err);
+    currentPlayer = { name: savedPlayerName || "單機練習生", totalScore: 0, pokedex: ["0025"], wrongQuestions: {} };
+    document.getElementById("playerBadge").textContent = `選手：${currentPlayer.name} (離線模式)`;
+    allQuestions = [
+      { id: "DEMO_1", subject: "數學", lesson: "基礎運算", question: "12 × 8 等於多少？", options: { A: "86", B: "96", C: "106", D: "92" }, answer: "B" },
+      { id: "DEMO_2", subject: "自然", lesson: "天文地球", question: "太陽系中體積最大的行星是哪一顆？", options: { A: "土星", B: "地球", C: "木星", D: "火星" }, answer: "C" },
+      { id: "DEMO_3", subject: "英語", lesson: "基礎單字", question: "「Elephant」的中文意思是？", options: { A: "長頸鹿", B: "河馬", C: "大象", D: "犀牛" }, answer: "C" }
+    ];
+    populateSubjects();
+  }
+}
+
+function populateSubjects() {
+  const subSel = document.getElementById("subjectSelect");
+  const subjects = Array.from(new Set(allQuestions.map(q => q.subject))).filter(Boolean);
+  subSel.innerHTML = `<option value="ALL">全部科目 (${allQuestions.length}題)</option>` +
+    subjects.map(s => `<option value="${s}">${s}</option>`).join("");
+  updateLessonSelect();
+}
+
+function updateLessonSelect() {
+  const sub = document.getElementById("subjectSelect").value;
+  const lesSel = document.getElementById("lessonSelect");
+  const filtered = sub === "ALL" ? allQuestions : allQuestions.filter(q => q.subject === sub);
+  const lessons = Array.from(new Set(filtered.map(q => q.lesson))).filter(Boolean);
+  lesSel.innerHTML = `<option value="ALL">全部課次 (${filtered.length}題)</option>` +
+    lessons.map(l => `<option value="${l}">${l}</option>`).join("");
+}
+
+function hasPartnerBonus(pokeId) {
+  return currentPlayer && Array.isArray(currentPlayer.pokedex) && currentPlayer.pokedex.includes(pokeId);
+}
+
+function renderTowerCards() {
+  const grid = document.getElementById("towerGrid");
+  grid.innerHTML = Object.values(TOWER_DEFS).map(t => {
+    const unlocked = hasPartnerBonus(t.pokeId);
+    const dmg = Math.round(t.damage * (unlocked ? 1.2 : 1.0));
+    return `
+      <div class="tower-card ${selectedTowerType === t.id ? 'selected' : ''}" onclick="selectTowerType('${t.id}')">
+        <div class="tower-icon">${t.icon}</div>
+        <div class="tower-name">${t.name}</div>
+        <div class="tower-cost">💎 ${t.cost}</div>
+        <div class="tower-desc">${unlocked ? `✨${t.pokeName}駐守(攻${dmg})` : `基礎威力 ${dmg}`}</div>
+      </div>
+    `;
+  }).join("");
+}
+
+function selectTowerType(id) {
+  selectedTowerType = id;
+  selectedBuiltTower = null;
+  updateInspector();
+  renderTowerCards();
+}
+
+function initMap() {
+  const idx = Number(document.getElementById("mapSelect").value) || 0;
+  currentMap = MAPS[idx];
+  resetCurrentGame();
+}
+
+function resetCurrentGame() {
+  gameState = {
+    lives: 10,
+    maxLives: 10,
+    energy: 160,
+    wave: 1,
+    maxWaves: 5,
+    score: 0,
+    correctCount: 0,
+    isWaveActive: false,
+    isGameOver: false,
+    enemies: [],
+    towers: [],
+    projectiles: [],
+    particles: [],
+    spawnQueue: [],
+    spawnTimer: 0
+  };
+  selectedBuiltTower = null;
+  updateInspector();
+  updateHUD();
+  const btnWave = document.getElementById("btnStartWave");
+  btnWave.disabled = false;
+  btnWave.textContent = "⚔️ 開始第 1 波進攻";
+}
+
+function updateHUD() {
+  document.getElementById("hudLives").textContent = `${gameState.lives} / ${gameState.maxLives}`;
+  document.getElementById("hudEnergy").textContent = gameState.energy;
+  document.getElementById("hudWave").textContent = `第 ${Math.min(gameState.wave, gameState.maxWaves)} / ${gameState.maxWaves} 波`;
+  document.getElementById("hudScore").textContent = gameState.score;
+}
+
+// 點擊畫布建造或選取防禦塔
+document.getElementById("gameCanvas").addEventListener("click", (e) => {
+  if (gameState.isGameOver) return;
+  const canvas = e.target;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = canvas.width / rect.width;
+  const scaleY = canvas.height / rect.height;
+  const clickX = (e.clientX - rect.left) * scaleX;
+  const clickY = (e.clientY - rect.top) * scaleY;
+
+  // 檢查是否點擊到塔位
+  for (let i = 0; i < currentMap.slots.length; i++) {
+    const slot = currentMap.slots[i];
+    const dist = Math.hypot(clickX - slot.x, clickY - slot.y);
+    if (dist <= 30) {
+      const existing = gameState.towers.find(t => t.slotIndex === i);
+      if (existing) {
+        selectedBuiltTower = existing;
+        updateInspector();
+      } else {
+        buildTowerAtSlot(i, slot);
+      }
+      return;
+    }
+  }
+  selectedBuiltTower = null;
+  updateInspector();
+});
+
+function buildTowerAtSlot(slotIndex, slot) {
+  const def = TOWER_DEFS[selectedTowerType];
+  if (gameState.energy < def.cost) {
+    document.getElementById("canvasTip").textContent = `⚠️ 水晶不足！建造「${def.name}」需要 ${def.cost} 💎，請按「答題充能」賺取水晶！`;
+    return;
+  }
+  gameState.energy -= def.cost;
+  const bonus = hasPartnerBonus(def.pokeId) ? 1.2 : 1.0;
+  const newTower = {
+    slotIndex,
+    x: slot.x,
+    y: slot.y,
+    type: def.id,
+    name: def.name,
+    icon: def.icon,
+    level: 1,
+    range: def.range,
+    damage: Math.round(def.damage * bonus),
+    cooldown: def.cooldown,
+    timer: 0,
+    color: def.color,
+    slow: def.slow,
+    splash: def.splash,
+    totalInvested: def.cost
+  };
+  gameState.towers.push(newTower);
+  selectedBuiltTower = newTower;
+  updateHUD();
+  updateInspector();
+  document.getElementById("canvasTip").textContent = `✅ 已建造 ${def.name}！點擊已建砲塔可升級。`;
+}
+
+function updateInspector() {
+  const box = document.getElementById("slotInspector");
+  if (!selectedBuiltTower) {
+    box.innerHTML = `尚未選取戰場上的已建防禦塔。<br><span style="color:#94a3b8; font-size:0.78rem;">點擊地圖上的虛線圓圈塔位即可建造防禦塔。</span>`;
+    return;
+  }
+  const t = selectedBuiltTower;
+  const upgCost = Math.round(t.totalInvested * 0.75);
+  const refund = Math.round(t.totalInvested * 0.7);
+  box.innerHTML = `
+    <div style="font-weight:bold; color:#fbbf24; margin-bottom:4px;">${t.icon} ${t.name} (Lv.${t.level})</div>
+    <div style="font-size:0.8rem; color:#cbd5e1; margin-bottom:8px;">
+      攻擊力：${t.damage} ｜ 射程：${t.range}
+    </div>
+    <div style="display:flex; gap:6px;">
+      <button class="btn btn-primary" style="flex:1; padding:6px; font-size:0.8rem;" onclick="upgradeSelectedTower()">⬆️ 升級 (💎${upgCost})</button>
+      <button class="btn btn-danger" style="padding:6px 10px; font-size:0.8rem;" onclick="sellSelectedTower()">拆除 (+${refund})</button>
+    </div>
+  `;
+}
+
+function upgradeSelectedTower() {
+  if (!selectedBuiltTower) return;
+  const upgCost = Math.round(selectedBuiltTower.totalInvested * 0.75);
+  if (gameState.energy < upgCost) {
+    document.getElementById("canvasTip").textContent = `⚠️ 水晶不足，升級需要 ${upgCost} 💎！`;
+    return;
+  }
+  gameState.energy -= upgCost;
+  selectedBuiltTower.level += 1;
+  selectedBuiltTower.damage = Math.round(selectedBuiltTower.damage * 1.38);
+  selectedBuiltTower.range = Math.round(selectedBuiltTower.range * 1.08);
+  selectedBuiltTower.totalInvested += upgCost;
+  updateHUD();
+  updateInspector();
+}
+
+function sellSelectedTower() {
+  if (!selectedBuiltTower) return;
+  const refund = Math.round(selectedBuiltTower.totalInvested * 0.7);
+  gameState.energy += refund;
+  gameState.towers = gameState.towers.filter(t => t !== selectedBuiltTower);
+  selectedBuiltTower = null;
+  updateHUD();
+  updateInspector();
+}
+
+// 波次進攻生成
+function startNextWave() {
+  if (gameState.isWaveActive || gameState.isGameOver) return;
+  gameState.isWaveActive = true;
+  document.getElementById("btnStartWave").disabled = true;
+  document.getElementById("btnStartWave").textContent = `🔥 第 ${gameState.wave} 波進攻中...`;
+
+  const w = gameState.wave;
+  const hpMult = gameSettings.hpMultiplier || 1.0;
+  const queue = [];
+
+  if (w < gameState.maxWaves) {
+    const count = 6 + w * 3;
+    for (let i = 0; i < count; i++) {
+      const isFast = (w >= 2 && i % 3 === 0);
+      queue.push({
+        hp: Math.round((45 + w * 28) * hpMult * (isFast ? 0.75 : 1.0)),
+        maxHp: Math.round((45 + w * 28) * hpMult * (isFast ? 0.75 : 1.0)),
+        speed: isFast ? 1.85 : (1.15 + w * 0.08),
+        reward: 12 + w * 2,
+        scoreVal: 15,
+        radius: isFast ? 11 : 14,
+        color: isFast ? "#facc15" : "#ef4444",
+        label: isFast ? "⚡" : "👾"
+      });
+    }
+  } else {
+    // 第 5 波：護衛隊 + 最終大魔王 Boss
+    for (let i = 0; i < 8; i++) {
+      queue.push({
+        hp: Math.round(160 * hpMult),
+        maxHp: Math.round(160 * hpMult),
+        speed: 1.4,
+        reward: 20,
+        scoreVal: 20,
+        radius: 14,
+        color: "#f97316",
+        label: "🔥"
+      });
+    }
+    queue.push({
+      hp: Math.round(1250 * hpMult),
+      maxHp: Math.round(1250 * hpMult),
+      speed: 0.85,
+      reward: 150,
+      scoreVal: 150,
+      radius: 24,
+      color: "#a855f7",
+      label: "👹"
+    });
+  }
+
+  gameState.spawnQueue = queue;
+  gameState.spawnTimer = 0;
+}
+
+// 遊戲主迴圈與繪圖
+function gameLoop() {
+  updateSimulation();
+  renderCanvas();
+  requestAnimationFrame(gameLoop);
+}
+
+function updateSimulation() {
+  if (gameState.isGameOver) return;
+
+  // 1. 生成敵人
+  if (gameState.isWaveActive && gameState.spawnQueue.length > 0) {
+    gameState.spawnTimer--;
+    if (gameState.spawnTimer <= 0) {
+      const spec = gameState.spawnQueue.shift();
+      gameState.enemies.push({
+        ...spec,
+        x: currentMap.path[0].x,
+        y: currentMap.path[0].y,
+        waypointIdx: 1,
+        slowTimer: 0
+      });
+      gameState.spawnTimer = 42; // 每 0.7 秒出一隻
+    }
+  }
+
+  // 2. 移動敵人
+  for (let i = gameState.enemies.length - 1; i >= 0; i--) {
+    const en = gameState.enemies[i];
+    const targetPt = currentMap.path[en.waypointIdx];
+    if (!targetPt) {
+      // 抵達終點扣城堡耐久
+      gameState.lives = Math.max(0, gameState.lives - 1);
+      gameState.enemies.splice(i, 1);
+      updateHUD();
+      if (gameState.lives <= 0) {
+        triggerGameEnd(false);
+        return;
+      }
+      continue;
+    }
+    const dx = targetPt.x - en.x;
+    const dy = targetPt.y - en.y;
+    const dist = Math.hypot(dx, dy);
+    const spd = en.slowTimer > 0 ? en.speed * 0.55 : en.speed;
+    if (en.slowTimer > 0) en.slowTimer--;
+
+    if (dist <= spd) {
+      en.x = targetPt.x;
+      en.y = targetPt.y;
+      en.waypointIdx++;
+    } else {
+      en.x += (dx / dist) * spd;
+      en.y += (dy / dist) * spd;
+    }
+  }
+
+  // 3. 防禦塔索敵與開火
+  gameState.towers.forEach(t => {
+    if (t.timer > 0) t.timer--;
+    if (t.timer <= 0) {
+      // 尋找射程內走得最遠的敵人
+      let target = null;
+      let maxProgress = -1;
+      gameState.enemies.forEach(en => {
+        const d = Math.hypot(en.x - t.x, en.y - t.y);
+        if (d <= t.range && en.waypointIdx > maxProgress) {
+          maxProgress = en.waypointIdx;
+          target = en;
+        }
+      });
+      if (target) {
+        t.timer = t.cooldown;
+        gameState.projectiles.push({
+          x: t.x,
+          y: t.y,
+          target,
+          speed: 7.5,
+          damage: t.damage,
+          color: t.color,
+          slow: t.slow,
+          splash: t.splash
+        });
+      }
+    }
+  });
+
+  // 4. 砲彈飛行與命中判定
+  for (let i = gameState.projectiles.length - 1; i >= 0; i--) {
+    const p = gameState.projectiles[i];
+    if (!gameState.enemies.includes(p.target)) {
+      gameState.projectiles.splice(i, 1);
+      continue;
+    }
+    const dx = p.target.x - p.x;
+    const dy = p.target.y - p.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist <= p.speed + 6) {
+      // 命中目標
+      if (p.splash > 0) {
+        gameState.enemies.forEach(en => {
+          if (Math.hypot(en.x - p.target.x, en.y - p.target.y) <= p.splash) {
+            en.hp -= p.damage;
+            if (p.slow > 0) en.slowTimer = 90;
+          }
+        });
+        gameState.particles.push({ x: p.target.x, y: p.target.y, radius: p.splash, color: p.color, life: 12 });
+      } else {
+        p.target.hp -= p.damage;
+        if (p.slow > 0) p.target.slowTimer = 90;
+      }
+      gameState.projectiles.splice(i, 1);
+    } else {
+      p.x += (dx / dist) * p.speed;
+      p.y += (dy / dist) * p.speed;
+    }
+  }
+
+  // 5. 清理被擊敗的敵人
+  for (let i = gameState.enemies.length - 1; i >= 0; i--) {
+    const en = gameState.enemies[i];
+    if (en.hp <= 0) {
+      gameState.energy += en.reward;
+      gameState.score += en.scoreVal;
+      gameState.enemies.splice(i, 1);
+      updateHUD();
+    }
+  }
+
+  // 6. 特效粒子衰減
+  for (let i = gameState.particles.length - 1; i >= 0; i--) {
+    gameState.particles[i].life--;
+    if (gameState.particles[i].life <= 0) gameState.particles.splice(i, 1);
+  }
+
+  // 7. 檢查波次是否結束
+  if (gameState.isWaveActive && gameState.spawnQueue.length === 0 && gameState.enemies.length === 0) {
+    gameState.isWaveActive = false;
+    if (gameState.wave >= gameState.maxWaves) {
+      triggerGameEnd(true);
+    } else {
+      gameState.wave++;
+      gameState.energy += 40; // 波次過關獎勵水晶
+      updateHUD();
+      const btnWave = document.getElementById("btnStartWave");
+      btnWave.disabled = false;
+      btnWave.textContent = `⚔️ 開始第 ${gameState.wave} 波進攻`;
+      document.getElementById("canvasTip").textContent = `🎉 成功守住上一波！獲得 40 💎 獎勵，可按「答題充能」繼續強化防禦塔！`;
+    }
+  }
+}
+
+function renderCanvas() {
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  // 背景草地
+  ctx.fillStyle = currentMap.bg;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // 怪物路徑
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = currentMap.pathColor;
+  ctx.lineWidth = 44;
+  ctx.beginPath();
+  currentMap.path.forEach((pt, idx) => {
+    if (idx === 0) ctx.moveTo(pt.x, pt.y);
+    else ctx.lineTo(pt.x, pt.y);
+  });
+  ctx.stroke();
+
+  // 路徑中心虛線
+  ctx.strokeStyle = "rgba(255,255,255,0.22)";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 8]);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 終點城堡圖示
+  const endPt = currentMap.path[currentMap.path.length - 1];
+  ctx.font = "34px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("🏰", endPt.x - 18, endPt.y);
+
+  // 繪製可建塔位
+  currentMap.slots.forEach((slot, idx) => {
+    const built = gameState.towers.find(t => t.slotIndex === idx);
+    if (!built) {
+      ctx.beginPath();
+      ctx.arc(slot.x, slot.y, 22, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.45)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.5)";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  });
+
+  // 繪製已建防禦塔
+  gameState.towers.forEach(t => {
+    if (selectedBuiltTower === t) {
+      ctx.beginPath();
+      ctx.arc(t.x, t.y, t.range, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.6)";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.arc(t.x, t.y, 23, 0, Math.PI * 2);
+    ctx.fillStyle = "#1e293b";
+    ctx.fill();
+    ctx.strokeStyle = t.color;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    ctx.font = "22px sans-serif";
+    ctx.fillText(t.icon, t.x, t.y - 1);
+
+    ctx.font = "bold 10px sans-serif";
+    ctx.fillStyle = "#fbbf24";
+    ctx.fillText(`Lv.${t.level}`, t.x, t.y + 16);
+  });
+
+  // 繪製敵人與血條
+  gameState.enemies.forEach(en => {
+    ctx.beginPath();
+    ctx.arc(en.x, en.y, en.radius, 0, Math.PI * 2);
+    ctx.fillStyle = en.slowTimer > 0 ? "#38bdf8" : en.color;
+    ctx.fill();
+
+    ctx.font = `${en.radius + 4}px sans-serif`;
+    ctx.fillText(en.label, en.x, en.y);
+
+    // 血條
+    const barW = en.radius * 2.2;
+    const hpRatio = Math.max(0, en.hp / en.maxHp);
+    ctx.fillStyle = "#0f172a";
+    ctx.fillRect(en.x - barW / 2, en.y - en.radius - 10, barW, 5);
+    ctx.fillStyle = "#22c55e";
+    ctx.fillRect(en.x - barW / 2, en.y - en.radius - 10, barW * hpRatio, 5);
+  });
+
+  // 繪製砲彈
+  gameState.projectiles.forEach(p => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = p.color;
+    ctx.fill();
+  });
+
+  // 繪製範圍爆炸波紋
+  gameState.particles.forEach(pt => {
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, pt.radius * (1 - pt.life / 14), 0, Math.PI * 2);
+    ctx.strokeStyle = pt.color;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
+}
+
+// ==================== 答題充能系統 ====================
+let quizSession = {
+  questions: [],
+  idx: 0,
+  streak: 0,
+  answered: false
+};
+
+function getFilteredPool() {
+  const sub = document.getElementById("subjectSelect").value;
+  const les = document.getElementById("lessonSelect").value;
+  let pool = allQuestions;
+  if (sub !== "ALL") pool = pool.filter(q => q.subject === sub);
+  if (les !== "ALL") pool = pool.filter(q => q.lesson === les);
+  return pool.length > 0 ? pool : allQuestions;
+}
+
+function openQuizModal() {
+  if (gameState.isGameOver) return;
+  const pool = getFilteredPool();
+  if (pool.length === 0) {
+    alert("題庫目前沒有題目，請先至後台新增題目！");
+    return;
+  }
+  // 隨機抽取 3 題
+  const shuffled = [...pool].sort(() => Math.random() - 0.5);
+  quizSession = {
+    questions: shuffled.slice(0, Math.min(3, shuffled.length)),
+    idx: 0,
+    streak: 0,
+    answered: false
+  };
+  document.getElementById("quizModal").classList.add("active");
+  renderQuizQuestion();
+}
+
+function renderQuizQuestion() {
+  const q = quizSession.questions[quizSession.idx];
+  quizSession.answered = false;
+  document.getElementById("quizTitle").textContent = `⚡ 答題充能 (第 ${quizSession.idx + 1} / ${quizSession.questions.length} 題)`;
+  document.getElementById("quizStreakBadge").textContent = `連對：${quizSession.streak}`;
+  document.getElementById("quizMeta").textContent = `${q.subject} ｜ ${q.lesson}`;
+
+  let html = `<div>${q.question}</div>`;
+  if (q.image) html += `<img class="q-img" src="${q.image}" alt="題目附圖">`;
+  document.getElementById("quizQuestion").innerHTML = html;
+
+  const optsDiv = document.getElementById("quizOptions");
+  optsDiv.innerHTML = ["A", "B", "C", "D"].filter(k => q.options[k]).map(k => `
+    <button class="opt-btn" id="opt_${k}" onclick="submitQuizAnswer('${k}')">
+      <strong>${k}.</strong> ${q.options[k]}
+    </button>
+  `).join("");
+
+  document.getElementById("quizFeedback").textContent = "";
+  document.getElementById("btnNextQuiz").style.display = "none";
+}
+
+function submitQuizAnswer(choice) {
+  if (quizSession.answered) return;
+  quizSession.answered = true;
+  const q = quizSession.questions[quizSession.idx];
+  const isCorrect = (choice === q.answer);
+
+  document.querySelectorAll(".opt-btn").forEach(b => b.disabled = true);
+  document.getElementById(`opt_${q.answer}`)?.classList.add("correct");
+
+  if (isCorrect) {
+    quizSession.streak++;
+    const gain = 45 + quizSession.streak * 15;
+    gameState.energy += gain;
+    gameState.score += 25;
+    gameState.correctCount++;
+    // 若原本在錯題本裡，答對則移除
+    if (currentPlayer && currentPlayer.wrongQuestions && currentPlayer.wrongQuestions[q.id]) {
+      delete currentPlayer.wrongQuestions[q.id];
+    }
+    document.getElementById("quizFeedback").style.color = "#4ade80";
+    document.getElementById("quizFeedback").textContent = `✅ 答對了！獲得 +${gain} 💎 能量水晶與 +25 積分！`;
+  } else {
+    quizSession.streak = 0;
+    document.getElementById(`opt_${choice}`)?.classList.add("wrong");
+    // 收入雲端錯題本
+    if (currentPlayer) {
+      if (!currentPlayer.wrongQuestions) currentPlayer.wrongQuestions = {};
+      currentPlayer.wrongQuestions[q.id] = (currentPlayer.wrongQuestions[q.id] || 0) + 1;
+    }
+    document.getElementById("quizFeedback").style.color = "#f87171";
+    document.getElementById("quizFeedback").textContent = `❌ 答錯了！正確答案是 ${q.answer}（已收入錯題本，安慰獎 +10 💎）`;
+    gameState.energy += 10;
+  }
+
+  updateHUD();
+  document.getElementById("quizStreakBadge").textContent = `連對：${quizSession.streak}`;
+  const btnNext = document.getElementById("btnNextQuiz");
+  btnNext.style.display = "inline-block";
+  btnNext.textContent = (quizSession.idx + 1 < quizSession.questions.length) ? "下一題 ➡" : "完成充能 🏰";
+}
+
+function nextQuizStep() {
+  if (quizSession.idx + 1 < quizSession.questions.length) {
+    quizSession.idx++;
+    renderQuizQuestion();
+  } else {
+    document.getElementById("quizModal").classList.remove("active");
+  }
+}
+
+// ==================== 結算與上傳 Google 試算表 ====================
+async function triggerGameEnd(isVictory) {
+  gameState.isGameOver = true;
+  if (isVictory) {
+    gameState.score += 100; // 通關額外獎勵
+    updateHUD();
+  }
+  document.getElementById("resultTitle").textContent = isVictory ? "🎉 城堡防衛大勝利！" : "💥 城堡防線被突破了...";
+  document.getElementById("resultDesc").textContent = isVictory
+    ? `太厲害了！你成功守住了「${currentMap.name}」全部 5 波攻勢，共答對 ${gameState.correctCount} 題！`
+    : `堅持到了第 ${gameState.wave} 波，共答對 ${gameState.correctCount} 題。多利用「答題充能」升級防禦塔再來挑戰吧！`;
+  document.getElementById("resultScoreText").textContent = `+${gameState.score} 分（正同步至雲端...）`;
+  document.getElementById("resultModal").classList.add("active");
+
+  if (!currentPlayer || !DEFAULT_GAS_URL.startsWith("http")) return;
+
+  try {
+    const sub = document.getElementById("subjectSelect").value;
+    const les = document.getElementById("lessonSelect").value;
+    await fetch(DEFAULT_GAS_URL, {
+      method: "POST",
+      body: JSON.stringify({
+        playerName: currentPlayer.name,
+        subject: sub === "ALL" ? "全科綜合" : sub,
+        lesson: les === "ALL" ? "塔防模式" : les,
+        sessionScore: gameState.score,
+        correctCount: gameState.correctCount,
+        newCaughtCount: 0,
+        clearedLessons: [],
+        pokedex: currentPlayer.pokedex || ["0025"],
+        wrongQuestions: currentPlayer.wrongQuestions || {},
+        note: `塔防-${currentMap.name}-${isVictory ? "勝利" : "落敗"}`
+      })
+    });
+    document.getElementById("resultScoreText").textContent = `+${gameState.score} 分（✅ 已寫入雲端試算表）`;
+  } catch (err) {
+    document.getElementById("resultScoreText").textContent = `+${gameState.score} 分（⚠️ 雲端同步失敗）`;
+  }
+}
+
+function closeResultAndReset() {
+  document.getElementById("resultModal").classList.remove("active");
+  resetCurrentGame();
+}
+</script>
+</body>
+</html>
