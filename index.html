@@ -6,31 +6,29 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>寶可夢全科對戰競賽平台 v3.2</title>
+  <title>寶可夢全科對戰大廳 v3.3</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background: #1b1b2f; color: #333; display: flex; justify-content: center; padding: 12px; margin: 0; user-select: none; overflow-x: hidden; }
-    .card { background: #fdfdfd; padding: 18px; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); max-width: 720px; width: 100%; position: relative; min-height: 600px; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; border: 4px solid #ffcb05; }
+    .card { background: #fdfdfd; padding: 18px; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); max-width: 720px; width: 100%; position: relative; min-height: 580px; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; border: 4px solid #ffcb05; }
     h1 { text-align: center; color: #2a75bb; margin: 0 0 10px 0; font-size: 22px; text-shadow: 1px 1px #ffcb05; }
-    
+
     button { background: #2a75bb; color: white; border: none; padding: 11px; margin-top: 6px; border-radius: 10px; font-size: 15px; font-weight: bold; cursor: pointer; width: 100%; transition: transform 0.1s, background 0.2s; box-sizing: border-box; }
     button:active { transform: scale(0.97); }
     button:hover:not(:disabled) { background: #1c4b7a; }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
-    
+
     .btn-nav { width: auto; padding: 6px 12px; background: #5f6368; font-size: 13px; margin: 0; }
-    .btn-sync { width: auto; padding: 6px 12px; background: #ff9700; font-size: 13px; margin: 0; }
     .btn-action { width: auto; padding: 4px 8px; font-size: 11px; margin: 2px 0 0 0; display: inline-block; }
 
     .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 6px; flex-wrap: wrap; }
     .view { display: none; }
     .active { display: block; }
 
-    /* 背景同步通知橫幅 */
     .toast-banner { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); background: #2e7d32; color: #fff; padding: 9px 20px; border-radius: 22px; font-size: 13px; font-weight: bold; box-shadow: 0 4px 12px rgba(0,0,0,0.4); z-index: 300; display: none; border: 2px solid #ffcb05; text-align: center; }
 
     /* API 網址設定區 */
-    .url-box { background: #e8f0fe; border: 2px solid #2a75bb; border-radius: 10px; padding: 12px; margin-bottom: 14px; }
-    .url-row { display: flex; gap: 6px; margin-top: 6px; }
+    .url-box { background: #e8f0fe; border: 2px solid #2a75bb; border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; }
+    .url-row { display: flex; gap: 6px; margin-top: 8px; }
     input[type="text"], input[type="password"] { padding: 8px 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 14px; box-sizing: border-box; }
     .url-row input { flex: 1; }
     .url-row button { width: auto; margin: 0; padding: 8px 14px; }
@@ -63,90 +61,17 @@
     /* 三階段關卡路線圖 (Road Map) */
     .roadmap-container { background: #f8fafc; border: 2px solid #2a75bb; border-radius: 12px; padding: 14px; margin-top: 8px; }
     .roadmap-flow { display: flex; align-items: stretch; justify-content: space-between; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
-    .rm-node { flex: 1; min-width: 170px; border-radius: 12px; padding: 12px; border: 2px solid #ccc; background: #fff; display: flex; flex-direction: column; justify-content: space-between; position: relative; transition: transform 0.15s; }
+    .rm-node { flex: 1; min-width: 170px; border-radius: 12px; padding: 12px; border: 2px solid #ccc; background: #fff; display: flex; flex-direction: column; justify-content: space-between; }
     .rm-node.unlocked { border-color: #2a75bb; box-shadow: 0 3px 10px rgba(42,117,187,0.15); }
     .rm-node.completed { border-color: #2e7d32; background: #f1f8e9; }
     .rm-node.locked { background: #eeeeee; border-color: #bdbdbd; color: #757575; }
     .rm-node.active-alert { border-color: #e65100; background: #fff3e0; box-shadow: 0 3px 10px rgba(230,81,0,0.2); }
-    .rm-step-tag { font-size: 11px; font-weight: bold; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; color: #555; }
+    .rm-step-tag { font-size: 11px; font-weight: bold; margin-bottom: 4px; color: #555; }
     .rm-title { font-size: 17px; font-weight: bold; margin-bottom: 6px; display: flex; align-items: center; justify-content: space-between; }
     .rm-desc { font-size: 12px; line-height: 1.45; color: #444; margin-bottom: 10px; }
     .rm-arrow { display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; color: #2a75bb; }
 
-    /* 戰鬥中上方精簡版 Road Map 狀態條 */
-    .battle-roadmap-bar { background: #1c2841; border: 2px solid #ffcb05; border-radius: 10px; padding: 6px 10px; margin-bottom: 8px; display: flex; justify-content: space-around; align-items: center; color: #aaa; font-size: 12px; font-weight: bold; }
-    .brm-step { padding: 3px 8px; border-radius: 6px; }
-    .brm-step.current { background: #ffcb05; color: #1b1b2f; box-shadow: 0 0 8px rgba(255,203,5,0.6); }
-    .brm-step.done { color: #81c784; }
-
-    /* 對戰舞台 */
-    .battle-stage { background: linear-gradient(180deg, #103783 0%, #6b8cce 60%, #81c784 100%); border: 3px solid #333; border-radius: 12px; padding: 10px; position: relative; margin-bottom: 8px; color: white; overflow: hidden; }
-    .battle-status { display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 13px; margin-bottom: 4px; text-shadow: 1px 1px 2px #000; }
-    .stage-fighters { display: flex; justify-content: space-between; align-items: flex-end; height: 96px; padding: 0 8px; position: relative; }
-    .fighter { text-align: center; width: 45%; position: relative; }
-    .fighter img { height: 70px; object-fit: contain; filter: drop-shadow(2px 4px 6px rgba(0,0,0,0.5)); transition: transform 0.2s, opacity 0.3s; }
-
-    #pokeballSprite { position: absolute; width: 36px; height: 36px; font-size: 28px; display: none; z-index: 10; pointer-events: none; }
-
-    .hero-attack { animation: dashRight 0.35s ease-in-out; }
-    @keyframes dashRight { 0% { transform: translateX(0); } 50% { transform: translateX(45px) scale(1.1); } 100% { transform: translateX(0); } }
-    .monster-attack { animation: dashLeft 0.35s ease-in-out; }
-    @keyframes dashLeft { 0% { transform: translateX(0); } 50% { transform: translateX(-45px) scale(1.1); } 100% { transform: translateX(0); } }
-    .damaged-shake { animation: shakeRed 0.35s ease-in-out; }
-    @keyframes shakeRed {
-      0% { transform: translate(0, 0); }
-      25% { transform: translate(-8px, 4px); filter: brightness(1.5) sepia(1) hue-rotate(-50deg) saturate(5); }
-      50% { transform: translate(8px, -4px); filter: brightness(1.5) sepia(1) hue-rotate(-50deg) saturate(5); }
-      75% { transform: translate(-6px, -2px); }
-      100% { transform: translate(0, 0); }
-    }
-    .ball-throw { animation: throwArc 0.65s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
-    @keyframes throwArc {
-      0% { left: 10%; bottom: 10px; transform: rotate(0deg) scale(0.6); }
-      50% { left: 45%; bottom: 70px; transform: rotate(360deg) scale(1.2); }
-      100% { left: 75%; bottom: 25px; transform: rotate(720deg) scale(1.0); }
-    }
-    .capture-shrink { animation: shrinkIntoBall 0.7s ease-in forwards; }
-    @keyframes shrinkIntoBall {
-      0% { transform: scale(1) rotate(0deg); opacity: 1; }
-      100% { transform: scale(0) rotate(360deg); filter: brightness(4); opacity: 0; }
-    }
-    .ball-rebound { animation: reboundAway 0.55s ease-out forwards; }
-    @keyframes reboundAway {
-      0% { left: 75%; bottom: 25px; transform: scale(1); }
-      100% { left: -20%; bottom: -30px; transform: scale(0.4) rotate(-720deg); opacity: 0; }
-    }
-    .monster-fled { animation: fledAway 0.7s ease-in forwards; }
-    @keyframes fledAway { 0% { transform: translateX(0); opacity: 1; } 100% { transform: translateX(100px); opacity: 0; } }
-
-    .stat-bar-container { background: rgba(0,0,0,0.45); border-radius: 6px; padding: 3px 6px; margin-top: 2px; font-size: 11px; }
-    .stat-hp-bg { background: #555; height: 7px; border-radius: 4px; overflow: hidden; margin-top: 2px; }
-    .stat-hp-fill { background: #4caf50; height: 100%; width: 100%; transition: width 0.25s ease; }
-
-    /* 進度與狀態列 */
-    .progress-strip { background: #e8f0fe; border: 2px solid #2a75bb; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 13px; color: #1c4b7a; flex-wrap: wrap; gap: 4px; }
-    .capture-timer-box { background: #fff3e0; border: 2px solid #ff9700; color: #e65100; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; text-align: center; font-weight: bold; font-size: 14px; display: none; }
-
-    /* 選擇題互動區 */
-    .quiz-box { background: #fff; border: 2px solid #ddd; border-radius: 12px; padding: 12px; }
-    .question-header { display: flex; justify-content: space-between; font-size: 12px; color: #666; margin-bottom: 6px; }
-    .question-text { font-size: 18px; font-weight: bold; color: #222; line-height: 1.45; margin-bottom: 10px; }
-    .question-img { max-width: 100%; max-height: 180px; border-radius: 8px; border: 1px solid #ccc; display: block; margin: 0 auto 10px auto; object-fit: contain; }
-    
-    .options-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
-    .option-btn { background: #f8f9fa; color: #222; border: 2px solid #2a75bb; border-radius: 10px; padding: 12px 14px; font-size: 16px; font-weight: bold; text-align: left; display: flex; align-items: center; gap: 10px; margin: 0; }
-    .option-btn:hover:not(:disabled) { background: #e8f0fe; }
-    .option-badge { background: #2a75bb; color: #fff; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; justify-content: center; align-items: center; font-size: 14px; flex-shrink: 0; }
-    .option-btn.opt-correct { background: #e6f4ea; border-color: #34a853; color: #137333; }
-    .option-btn.opt-correct .option-badge { background: #34a853; }
-    .option-btn.opt-wrong { background: #fce8e6; border-color: #ea4335; color: #c5221f; }
-    .option-btn.opt-wrong .option-badge { background: #ea4335; }
-
-    .feedback { font-size: 14px; font-weight: bold; margin-top: 8px; min-height: 22px; text-align: center; }
-    .correct { color: #2e7d32; }
-    .wrong { color: #c62828; }
-
-    /* 圖鑑欄（支援切換觀看對手圖鑑） */
+    /* 圖鑑欄 */
     .pokedex-box { background: #222; border: 2px solid #ffcb05; border-radius: 10px; padding: 10px; margin-top: 12px; color: white; }
     .pokedex-tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
     .pdx-tab { width: auto; padding: 5px 12px; font-size: 12px; margin: 0; background: #444; color: #ddd; border: 1px solid #666; border-radius: 6px; }
@@ -156,26 +81,29 @@
     .pokedex-item img { width: 40px; height: 40px; object-fit: contain; }
     .pokedex-item .poke-name { font-size: 11px; color: #ffcb05; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    /* 彈窗 (Modal) */
+    /* 大廳即時聊天室 */
+    .chat-box { background: #f4f7fb; border: 2px solid #2a75bb; border-radius: 10px; padding: 10px; margin-top: 12px; user-select: text; }
+    .chat-header { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: bold; color: #1c4b7a; margin-bottom: 6px; }
+    .chat-messages { background: #fff; border: 1px solid #d0d7de; border-radius: 8px; height: 150px; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+    .chat-msg { max-width: 85%; padding: 6px 10px; border-radius: 10px; font-size: 13px; line-height: 1.4; word-break: break-word; }
+    .chat-msg.me { align-self: flex-end; background: #dcf8c6; border: 1px solid #b2dfdb; color: #1b5e20; }
+    .chat-msg.other { align-self: flex-start; background: #eef2f7; border: 1px solid #cfd8dc; color: #222; }
+    .chat-meta { font-size: 11px; color: #666; margin-bottom: 2px; display: flex; justify-content: space-between; gap: 8px; }
+    .chat-msg.me .chat-meta { color: #2e7d32; }
+    .chat-input-row { display: flex; gap: 6px; }
+    .chat-input-row input { flex: 1; padding: 8px 10px; border: 1px solid #2a75bb; border-radius: 8px; font-size: 14px; }
+    .chat-input-row button { width: auto; margin: 0; padding: 8px 16px; background: #2a75bb; font-size: 14px; }
+
+    /* 密碼驗證彈窗 */
     .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); display: none; justify-content: center; align-items: center; z-index: 200; padding: 15px; box-sizing: border-box; }
-    .modal-card { background: #fff; border: 4px solid #ffcb05; border-radius: 16px; max-width: 440px; width: 100%; padding: 20px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
+    .modal-card { background: #fff; border: 4px solid #ffcb05; border-radius: 16px; max-width: 420px; width: 100%; padding: 20px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.6); }
     .modal-card h2 { color: #2a75bb; margin-top: 0; }
-    .summary-stats { background: #f0f4f8; border-radius: 10px; padding: 12px; margin: 12px 0; text-align: left; font-size: 15px; line-height: 1.7; }
     .pwd-input { width: 100%; font-size: 22px; text-align: center; letter-spacing: 6px; padding: 10px; border: 2px solid #2a75bb; border-radius: 10px; margin: 10px 0; font-weight: bold; }
-
-    #confetti-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 150; }
-    .confetti { position: absolute; width: 10px; height: 10px; opacity: 0; }
-    @keyframes confetti-fall { 0% { transform: translateY(-100px) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
   </style>
-<script type="text/javascript" nonce="2eb92440d4cf40248200c529584" src="//local.adguard.org?ts=1796192170008&amp;type=content-script&amp;dmn=contribution.usercontent.google.com&amp;url=https%3A%2F%2Fcontribution.usercontent.google.com%2Fdownload%3Fc%3DCgxiYXJkX3N0b3JhZ2USUBINcmVzcG9uc2VfZGF0YRo_CjA1OGIyMjZlNzE1MGMyMTIxMDAwNjYxYTA5NWNhZDdlMDAxYWY5MTA4MGMxYjQ0ZjUSCxIHEPeonfyaBRgB%26filename%3Dindex.html%26opi%3D103135050&amp;app=chrome.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1&amp;stealth=1&amp;st-dnt"></script><script type="text/javascript" nonce="2eb92440d4cf40248200c529584" src="//local.adguard.org?ts=1796192170008&amp;name=AdGuard%20Extra&amp;type=user-script"></script></head>
-<body onclick="initAudioOnFirstClick()">
+<script type="text/javascript" nonce="2eb92440d4cf40248200c529584" src="//local.adguard.org?ts=1796192170008&amp;type=content-script&amp;dmn=contribution.usercontent.google.com&amp;url=https%3A%2F%2Fcontribution.usercontent.google.com%2Fdownload%3Fc%3DCgxiYXJkX3N0b3JhZ2USUBINcmVzcG9uc2VfZGF0YRo_CjBjOWM4NWJkYzAwOGIwMTFiMDAwNjYxYTBiZjdhYjlkYjAxYWY4NzhiZTQxMzA1ZmMSCxIHEPeonfyaBRgB%26filename%3Dindex.html%26opi%3D103135050&amp;app=chrome.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1&amp;stealth=1&amp;st-dnt"></script><script type="text/javascript" nonce="2eb92440d4cf40248200c529584" src="//local.adguard.org?ts=1796192170008&amp;name=AdGuard%20Extra&amp;type=user-script"></script></head>
+<body>
 
-<audio id="bgmPlayer" loop preload="auto">
-  <source src="bgm.mp3" type="audio/mpeg">
-</audio>
-
-<div id="confetti-container"></div>
-<div id="toastBanner" class="toast-banner">☁️ 戰績已自動同步至雲端！</div>
+<div id="toastBanner" class="toast-banner">☁️ 通知</div>
 
 <!-- 密碼驗證彈窗 -->
 <div class="modal-overlay" id="pwdModal">
@@ -193,38 +121,22 @@
   </div>
 </div>
 
-<!-- 關卡完成 / 進步賽清倉獎勵 / 回大廳結算彈窗 -->
-<div class="modal-overlay" id="settleModal">
-  <div class="modal-card">
-    <h2 id="settleTitle">🎉 階段挑戰結算！</h2>
-    <div id="rewardPokemonBox" style="display:none; background:#fff8e1; border:2px solid #ffcb05; border-radius:12px; padding:10px; margin-bottom:10px;">
-      <div style="font-weight:bold; color:#e65100; font-size:15px;">🎁 進步賽全對清空獎勵！獲得新夥伴：</div>
-      <img id="rewardPokemonImg" src="" style="width:90px; height:90px; object-fit:contain; margin:6px 0;">
-      <div id="rewardPokemonName" style="font-size:18px; font-weight:bold; color:#2a75bb;">---</div>
-    </div>
-    <div class="summary-stats" id="settleStats"></div>
-    <div id="settleUploadStatus" style="font-weight:bold; color:#e65100; margin-bottom:10px;">⏳ 正在同步戰績至雲端...</div>
-    <div id="settlePkCompare" style="display:none; margin-bottom:12px;"></div>
-    <button id="btnCloseSettle" style="display:none; background:#2e7d32;" onclick="closeSettleModal()">確認並繼續 🏠</button>
-  </div>
-</div>
-
 <div class="card">
 
-  <!-- 頁面 1: 雲端連線與多人 PK 登入大廳 -->
+  <!-- 頁面 1: 雲端連線與多人 PK 登入區 -->
   <div id="viewLogin" class="view active">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-      <span style="background:#2a75bb; color:#ffcb05; font-size:12px; font-weight:bold; padding:3px 9px; border-radius:12px;">版本 v3.2</span>
+      <span style="background:#2a75bb; color:#ffcb05; font-size:12px; font-weight:bold; padding:3px 9px; border-radius:12px;">大廳版 v3.3</span>
       <button class="btn-nav" style="background:#00897b; font-size:12px; padding:4px 10px;" onclick="forceReloadLatest()">🔄 檢查並更新最新版</button>
     </div>
     <h1>⚡ 寶可夢全科對戰競賽</h1>
 
-    <div class="url-box" id="urlSetupBox" style="padding:10px 12px;">
+    <div class="url-box">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <div id="connStatusText" style="font-size:13px; font-weight:bold; color:#2a75bb;">⏳ 正在自動連線至雲端題庫...</div>
         <button class="btn-nav" style="background:#5f6368; font-size:11px; padding:3px 8px;" onclick="toggleUrlInput()">⚙️ 網址設定</button>
       </div>
-      <div class="url-row" id="urlInputRow" style="display:none; margin-top:8px;">
+      <div class="url-row" id="urlInputRow" style="display:none;">
         <input type="text" id="apiUrlInput" placeholder="貼上 https://script.google.com/macros/s/.../exec">
         <button onclick="connectCloud()">重新連線</button>
       </div>
@@ -238,20 +150,16 @@
       <div class="pk-bar-bg" id="pkBarContainer" style="display:none;"></div>
     </div>
 
-    <div style="text-align:center; font-weight:bold; color:#2a75bb; margin-top:10px;">👇 請點選你的訓練師名字開始挑戰：</div>
+    <div style="text-align:center; font-weight:bold; color:#2a75bb; margin-top:10px;">👇 請點選你的訓練師名字進入大廳：</div>
     <div class="player-select-grid" id="playerButtonsArea"></div>
   </div>
 
-  <!-- 頁面 2: 科目、課次與 Road Map 選擇大廳 -->
+  <!-- 頁面 2: 科目、課次、Road Map、圖鑑與聊天室 -->
   <div id="viewLobby" class="view">
     <div class="top-bar">
       <button class="btn-nav" onclick="logoutPlayer()">⬅ 切換選手</button>
       <span style="font-weight:bold; color:#2a75bb; font-size:16px;">👤 <span id="lobbyPlayerName">---</span> (<span id="lobbyPlayerScore">0</span>分)</span>
-      <div style="display:flex; gap:4px;">
-        <button class="btn-sync" id="btnManualSync" onclick="manualUploadPending()" style="display:none;">☁️ 上傳進度</button>
-        <button class="btn-nav" style="background:#00897b;" onclick="forceReloadLatest()" title="清除快取載入最新版">🔄 更新</button>
-        <button class="btn-nav" id="btnBgmToggle" style="background:#5f6368;" onclick="toggleBgm()">🔊 音樂</button>
-      </div>
+      <button class="btn-nav" style="background:#00897b;" onclick="forceReloadLatest()">🔄 更新</button>
     </div>
 
     <div class="cloud-rule-badge">
@@ -280,9 +188,8 @@
         <strong style="color:#1c4b7a; font-size:16px;">🗺️ 挑戰路線圖：【<span id="rmLessonTitle">科目 - 課次</span>】</strong>
         <button class="btn-nav" onclick="backToLessons()">↩ 重選課次</button>
       </div>
-
       <div class="roadmap-container">
-        <div style="font-size:12px; color:#555; text-align:center;">須先完成「完整賽」，才會解鎖「進步賽」與「循環賽」！</div>
+        <div style="font-size:12px; color:#555; text-align:center;">點選賽制將前往對戰場（<code>game.html</code>）開始作答！</div>
         <div class="roadmap-flow" id="roadmapFlowArea"></div>
       </div>
     </div>
@@ -290,118 +197,44 @@
     <!-- 選手與對手圖鑑檢視區 -->
     <div class="pokedex-box">
       <div class="pokedex-tabs" id="pokedexTabsArea"></div>
-      <div style="font-size:12px; color:#ffcb05; margin-bottom:6px;" id="pokedexSubHint">點擊「派牠上場」可更換你的出戰夥伴：</div>
+      <div style="font-size:12px; color:#ffcb05; margin-bottom:6px;" id="pokedexSubHint">點擊「派牠上場」可設定你的預設出戰夥伴：</div>
       <div class="pokedex-grid" id="lobbyPokedexGrid"></div>
     </div>
-  </div>
 
-  <!-- 頁面 3: 選擇題對戰舞台 -->
-  <div id="viewBattle" class="view">
-    <div class="top-bar">
-      <button class="btn-nav" onclick="exitBattleToRoadmap()">⬅ 返回路線圖</button>
-      <span id="battleHeaderTitle" style="font-weight:bold; color:#2a75bb; font-size:14px;">科目 - 課次</span>
-      <span style="font-weight:bold; color:#d32f2f; font-size:14px;">待存積分: +<span id="sessionScoreTxt">0</span>分</span>
-    </div>
-
-    <!-- 戰鬥中即時 Road Map 進度提示條 -->
-    <div class="battle-roadmap-bar" id="battleRoadmapBar">
-      <span class="brm-step" id="brmFull">1. 📘 完整賽</span>
-      <span>➡</span>
-      <span class="brm-step" id="brmReview">2A. 🔥 進步賽</span>
-      <span>/</span>
-      <span class="brm-step" id="brmLoop">2B. 🔄 循環賽(20題)</span>
-    </div>
-
-    <div class="battle-stage">
-      <div id="pokeballSprite">🔴</div>
-      <div class="battle-status">
-        <div>我方：<span id="heroNameTxt">皮卡丘</span></div>
-        <div>對手：#<span id="monsterNumTxt">0001</span> <span id="monsterNameTxt">妙蛙種子</span></div>
+    <!-- 訓練師大廳即時聊天室 -->
+    <div class="chat-box">
+      <div class="chat-header">
+        <span>💬 訓練師聊天室（跨平板即時同步）</span>
+        <button class="btn-nav" style="background:#2a75bb; font-size:11px; padding:3px 8px;" onclick="refreshChatMessages(true)">🔄 刷新</button>
       </div>
-      <div class="stage-fighters">
-        <div class="fighter">
-          <img id="heroImg" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png">
-          <div class="stat-bar-container">
-            <div>HP: <span id="heroHpTxt">150</span>/<span id="heroMaxHpTxt">150</span> (ATK:<span id="heroAtkTxt">100</span>)</div>
-            <div class="stat-hp-bg"><div id="heroHpBar" class="stat-hp-fill"></div></div>
-          </div>
-        </div>
-        <div style="font-size:18px; font-weight:bold; color:#ffcb05; align-self:center;">VS</div>
-        <div class="fighter">
-          <img id="monsterImg" src="">
-          <div class="stat-bar-container">
-            <div>HP: <span id="monsterHpTxt">200</span>/<span id="monsterMaxHpTxt">200</span> (ATK:<span id="monsterAtkTxt">30</span>)</div>
-            <div class="stat-hp-bg"><div id="monsterHpBar" class="stat-hp-fill" style="background:#f44336;"></div></div>
-          </div>
-        </div>
+      <div class="chat-messages" id="chatMessagesList">
+        <div style="text-align:center; color:#888; font-size:12px; margin-top:50px;">尚無留言，快打字跟對手打聲招呼吧！</div>
+      </div>
+      <div class="chat-input-row">
+        <input type="text" id="chatInput" maxlength="120" placeholder="輸入留言給對手..." onkeyup="if(event.key==='Enter') sendChatMessage()">
+        <button id="btnSendChat" onclick="sendChatMessage()">送出</button>
       </div>
     </div>
-
-    <!-- 進度與狀態列 -->
-    <div class="progress-strip" id="normalProgressStrip">
-      <span>🎯 本模式進度：<strong id="modeProgressTxt" style="color:#2e7d32;">0 / 0 題</strong></span>
-      <span>☁️ 背景存檔：<strong id="roundProgressTxt" style="color:#d32f2f;">0 / 10</strong></span>
-      <span>⚡ 連擊：<strong id="streakTxt">0</strong></span>
-    </div>
-
-    <div class="capture-timer-box" id="captureTimerBox">
-      ⏱️ 捕獲考驗！快速答對獲得高級球！經過：<span id="captureTimerTxt" style="font-size:17px; color:#d32f2f;">0.0</span> 秒
-    </div>
-
-    <!-- 選擇題作答區 -->
-    <div class="quiz-box">
-      <div class="question-header">
-        <span id="qBadgeText">第 1 題</span>
-        <span id="qHintText">答對發動攻擊，越快答對分數越高！</span>
-      </div>
-      <div class="question-text" id="questionText">題目載入中...</div>
-      <img id="questionImg" class="question-img" style="display:none;" src="" alt="題目附圖">
-      <div class="options-grid" id="optionsGrid"></div>
-    </div>
-
-    <div id="battleMsg" class="feedback">請選擇正確答案發動攻擊！</div>
   </div>
 
 </div>
 
 <script>
   const STORAGE_URL_KEY = "pokemon_quiz_gas_url";
+  const SESSION_STATE_KEY = "pokemon_quiz_session_v3";
   const DEFAULT_GAS_URL = "https://script.google.com/macros/s/AKfycbxdHKFVPA9Loz6MGtnv7VqL_suyyRi44GCBMWl71u6YnemnB07duk1b8RqQWb-MMKGTEA/exec";
 
-  // 雲端全域資料與設定
   let allQuestions = [];
   let allPlayers = [];
+  let chatMessages = [];
+  let chatPollTimer = null;
   let cloudSettings = { hpMultiplier: 1.0, atkMultiplier: 1.0, uploadRounds: 10 };
   let currentPlayer = null;
+  let selectedHeroNum = "0025";
   let pendingLoginIdx = -1;
   let viewingPokedexPlayerName = "";
-
-  // 當前關卡與三種賽制狀態 ('full' | 'loop' | 'review')
   let currentSubject = "";
   let currentLesson = "";
-  let currentGameMode = "full";
-  let lessonQuestions = [];
-  let modeQueue = [];
-  let modeTotalTarget = 0;
-  let modeCompletedCount = 0;
-  let currentQuestionObj = null;
-  let questionStartTime = 0;
-
-  // 本局暫存成績
-  let pendingRounds = 0;
-  let pendingScore = 0;
-  let pendingCorrectCount = 0;
-  let pendingNewCaught = [];
-  let isBackgroundUploading = false;
-
-  // 平衡化對戰數值
-  let activeHero = { num: "0025", name: "皮卡丘", maxHp: 150, currentHp: 150, atk: 100 };
-  let activeMonster = { num: "0001", name: "妙蛙種子", maxHp: 200, currentHp: 200, atk: 30, isRare: false };
-  let comboStreak = 0;
-  let isWaitingNext = false;
-  let isCaptureMode = false;
-  let captureTimeElapsed = 0;
-  let captureTimerInterval = null;
 
   const pokemonPresetNames = {
     1: "妙蛙種子", 4: "小火龍", 7: "傑尼龜", 25: "皮卡丘", 150: "超夢", 151: "夢幻",
@@ -409,34 +242,6 @@
     658: "甲賀忍蛙", 700: "仙子伊布", 778: "謎擬Ｑ", 888: "蒼響", 889: "藏瑪然特",
     1007: "故勒頓", 1008: "密勒頓", 1014: "厄鬼椪", 1024: "太樂巴戈斯", 1025: "桃歹郎"
   };
-  const legendaryIds = [150, 151, 249, 250, 382, 383, 384, 483, 484, 493, 643, 644, 716, 717, 791, 792, 888, 889, 1007, 1008, 1024];
-
-  let bgmPlayer = null;
-  let isBgmEnabled = true;
-
-  function initAudioOnFirstClick() {
-    if (!bgmPlayer) {
-      bgmPlayer = document.getElementById('bgmPlayer');
-      if (bgmPlayer) {
-        bgmPlayer.volume = 0.4;
-        bgmPlayer.play().catch(() => {});
-      }
-    }
-  }
-
-  function toggleBgm() {
-    isBgmEnabled = !isBgmEnabled;
-    const btn = document.getElementById('btnBgmToggle');
-    if (bgmPlayer) {
-      if (isBgmEnabled) {
-        bgmPlayer.play().catch(() => {});
-        btn.innerText = '🔊 音樂';
-      } else {
-        bgmPlayer.pause();
-        btn.innerText = '🔇 靜音';
-      }
-    }
-  }
 
   function showToast(msg, isError = false) {
     const el = document.getElementById("toastBanner");
@@ -452,28 +257,44 @@
   }
 
   function forceReloadLatest() {
-    if (typeof pendingRounds !== "undefined" && pendingRounds > 0) {
-      if (!confirm(`目前還有 ${pendingRounds} 題戰績尚未同步，確定要直接重新整理載入最新版嗎？`)) return;
-    }
     const baseUrl = window.location.href.split("?")[0];
     window.location.replace(baseUrl + "?v=" + Date.now());
   }
 
-  window.onload = function() {
+  window.onload = async function() {
     const targetUrl = localStorage.getItem(STORAGE_URL_KEY) || DEFAULT_GAS_URL;
     if (targetUrl) {
       document.getElementById("apiUrlInput").value = targetUrl;
-      connectCloud();
+      await connectCloud();
+      const savedSessionRaw = sessionStorage.getItem(SESSION_STATE_KEY);
+      if (savedSessionRaw && allPlayers.length > 0) {
+        try {
+          const saved = JSON.parse(savedSessionRaw);
+          const matched = allPlayers.find(p => p.name === saved.playerName);
+          if (matched) {
+            currentPlayer = JSON.parse(JSON.stringify(matched));
+            if (!currentPlayer.pokedex || currentPlayer.pokedex.length === 0) currentPlayer.pokedex = ["0025"];
+            if (!currentPlayer.wrongQuestions) currentPlayer.wrongQuestions = {};
+            selectedHeroNum = saved.heroNum || currentPlayer.pokedex[0];
+            viewingPokedexPlayerName = currentPlayer.name;
+            enterLobby();
+            if (saved.returnToRoadmap && saved.subject && saved.lesson) {
+              currentSubject = saved.subject;
+              openLessonRoadmap(saved.lesson);
+            }
+          }
+        } catch (e) {}
+      }
     }
   };
 
   function showView(viewId) {
-    stopCaptureTimer();
+    stopChatPolling();
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.getElementById(viewId).classList.add('active');
+    if (viewId === "viewLobby") startChatPolling();
   }
 
-  /* 1. 連線 Google Apps Script */
   async function connectCloud() {
     let url = document.getElementById("apiUrlInput").value.trim();
     if (!url && DEFAULT_GAS_URL) {
@@ -497,6 +318,7 @@
       if (data.status === "success") {
         allQuestions = data.questions || [];
         allPlayers = data.players || [];
+        chatMessages = data.chats || [];
         if (data.settings) {
           cloudSettings = {
             hpMultiplier: Number(data.settings.hpMultiplier) || 1.0,
@@ -549,7 +371,6 @@
     `).join("");
   }
 
-  /* 生日密碼驗證流程 */
   function attemptPlayerLogin(idx) {
     const target = allPlayers[idx];
     if (!target.password) {
@@ -588,43 +409,138 @@
     currentPlayer = JSON.parse(JSON.stringify(allPlayers[idx]));
     if (!currentPlayer.pokedex || currentPlayer.pokedex.length === 0) currentPlayer.pokedex = ["0025"];
     if (!currentPlayer.wrongQuestions) currentPlayer.wrongQuestions = {};
+    selectedHeroNum = currentPlayer.pokedex[0];
     viewingPokedexPlayerName = currentPlayer.name;
-    resetPendingBuffer();
-    selectHeroByNum(currentPlayer.pokedex[0]);
+    saveSessionContext(false);
     enterLobby();
   }
 
+  function saveSessionContext(returnToRoadmap) {
+    if (!currentPlayer) return;
+    sessionStorage.setItem(SESSION_STATE_KEY, JSON.stringify({
+      playerName: currentPlayer.name,
+      heroNum: selectedHeroNum,
+      subject: currentSubject,
+      lesson: currentLesson,
+      returnToRoadmap: returnToRoadmap
+    }));
+  }
+
   function logoutPlayer() {
-    if (pendingRounds > 0) {
-      if (!confirm(`還有 ${pendingRounds} 題戰績尚未同步，確定直接切換選手嗎？`)) return;
-    }
-    resetPendingBuffer();
+    sessionStorage.removeItem(SESSION_STATE_KEY);
+    currentPlayer = null;
     connectCloud();
     showView("viewLogin");
   }
 
-  /* 2. 關卡大廳與三階段 Road Map */
   function enterLobby() {
     showView("viewLobby");
     document.getElementById("cloudRuleText").innerText = `HP ${cloudSettings.hpMultiplier}x / ATK ${cloudSettings.atkMultiplier}x`;
     document.getElementById("cloudRoundsText").innerText = cloudSettings.uploadRounds;
-    updateLobbyHeader();
+    document.getElementById("lobbyPlayerName").innerText = currentPlayer.name;
+    document.getElementById("lobbyPlayerScore").innerText = currentPlayer.totalScore;
     renderPokedexTabsAndGrid();
+    renderChatMessages();
+    refreshChatMessages(false);
     backToSubjects();
   }
 
-  function updateLobbyHeader() {
-    document.getElementById("lobbyPlayerName").innerText = currentPlayer.name;
-    document.getElementById("lobbyPlayerScore").innerText = currentPlayer.totalScore + pendingScore;
-    const syncBtn = document.getElementById("btnManualSync");
-    if (pendingRounds > 0) {
-      syncBtn.style.display = "inline-block";
-      syncBtn.innerText = `☁️ 同步 (${pendingRounds}題)`;
-    } else {
-      syncBtn.style.display = "none";
+  /* 聊天室功能 */
+  function formatChatTime(isoOrStr) {
+    if (!isoOrStr) return "";
+    const d = new Date(isoOrStr);
+    if (isNaN(d.getTime())) return String(isoOrStr);
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    const hh = String(d.getHours()).padStart(2, "0");
+    const min = String(d.getMinutes()).padStart(2, "0");
+    return `${mm}/${dd} ${hh}:${min}`;
+  }
+
+  function renderChatMessages() {
+    const box = document.getElementById("chatMessagesList");
+    if (!box) return;
+    if (!chatMessages || chatMessages.length === 0) {
+      box.innerHTML = `<div style="text-align:center; color:#888; font-size:12px; margin-top:50px;">尚無留言，快打字跟對手打聲招呼吧！</div>`;
+      return;
+    }
+    box.innerHTML = chatMessages.map(m => {
+      const isMe = currentPlayer && m.sender === currentPlayer.name;
+      return `
+        <div class="chat-msg ${isMe ? 'me' : 'other'}">
+          <div class="chat-meta">
+            <strong>${isMe ? '我' : escapeHtml(m.sender)}</strong>
+            <span>${escapeHtml(formatChatTime(m.time))}</span>
+          </div>
+          <div>${escapeHtml(m.message)}</div>
+        </div>
+      `;
+    }).join("");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function sendChatMessage() {
+    const input = document.getElementById("chatInput");
+    const btn = document.getElementById("btnSendChat");
+    const text = input.value.trim();
+    if (!text || !currentPlayer) return;
+
+    const url = localStorage.getItem(STORAGE_URL_KEY) || DEFAULT_GAS_URL;
+    const nowIso = new Date().toISOString();
+    chatMessages.push({ sender: currentPlayer.name, message: text, time: nowIso });
+    renderChatMessages();
+    input.value = "";
+    btn.disabled = true;
+
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        body: JSON.stringify({
+          action: "sendChat",
+          sender: currentPlayer.name,
+          message: text,
+          time: nowIso
+        })
+      });
+      const json = await res.json();
+      if (json.status === "success" && Array.isArray(json.chats)) {
+        chatMessages = json.chats;
+        renderChatMessages();
+      }
+    } catch (err) {
+      showToast("⚠️ 留言傳送失敗，請檢查網路連線", true);
+    } finally {
+      btn.disabled = false;
+      input.focus();
     }
   }
 
+  async function refreshChatMessages(showNotice = false) {
+    const url = localStorage.getItem(STORAGE_URL_KEY) || DEFAULT_GAS_URL;
+    try {
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.status === "success" && Array.isArray(data.chats)) {
+        const oldLen = chatMessages.length;
+        chatMessages = data.chats;
+        renderChatMessages();
+        if (showNotice) showToast("💬 聊天室已更新！");
+        else if (chatMessages.length > oldLen && oldLen > 0) showToast("💬 收到新留言！");
+      }
+    } catch (e) {}
+  }
+
+  function startChatPolling() {
+    stopChatPolling();
+    chatPollTimer = setInterval(() => refreshChatMessages(false), 10000);
+  }
+
+  function stopChatPolling() {
+    if (chatPollTimer) clearInterval(chatPollTimer);
+    chatPollTimer = null;
+  }
+
+  /* 科目、課次、Road Map 與跳轉至 game.html */
   function backToSubjects() {
     document.getElementById("subjectStep").style.display = "block";
     document.getElementById("lessonStep").style.display = "none";
@@ -632,12 +548,10 @@
 
     const subjects = Array.from(new Set(allQuestions.map(q => q.subject)));
     const grid = document.getElementById("subjectGrid");
-
     if (subjects.length === 0) {
       grid.innerHTML = `<div style="grid-column:1/-1; color:#c62828;">雲端題庫目前沒有題目，請先在管理後台新增題目！</div>`;
       return;
     }
-
     grid.innerHTML = subjects.map(sub => {
       const count = allQuestions.filter(q => q.subject === sub).length;
       return `<button class="btn-subject" onclick="selectSubject('${escapeAttr(sub)}')">📘 ${escapeHtml(sub)}<div style="font-size:12px; font-weight:normal; margin-top:4px;">共 ${count} 題</div></button>`;
@@ -676,7 +590,6 @@
     }).join("");
   }
 
-  /* 開啟該課次的 Road Map 路線圖 */
   function openLessonRoadmap(les) {
     currentLesson = les;
     document.getElementById("subjectStep").style.display = "none";
@@ -690,38 +603,27 @@
     const wrongIds = (currentPlayer.wrongQuestions && currentPlayer.wrongQuestions[lessonKey]) || [];
     const hasWrong = wrongIds.length > 0;
 
-    // 進步賽開啟條件：必須已完成完整賽 且 目前有錯題；一旦全部答對清空即自動關閉
     const isReviewOpen = isFullDone && hasWrong;
-    // 循環賽開啟條件：完成完整賽後永久開啟
     const isLoopOpen = isFullDone;
 
-    const flowArea = document.getElementById("roadmapFlowArea");
-    flowArea.innerHTML = `
-      <!-- 第一站：完整賽 -->
+    document.getElementById("roadmapFlowArea").innerHTML = `
       <div class="rm-node ${isFullDone ? 'completed' : 'unlocked'}">
         <div>
           <div class="rm-step-tag">STEP 1 · 必修前置</div>
-          <div class="rm-title">
-            <span>📘 完整賽</span>
-            <span>${isFullDone ? '✅' : '🔓'}</span>
-          </div>
+          <div class="rm-title"><span>📘 完整賽</span><span>${isFullDone ? '✅' : '🔓'}</span></div>
           <div class="rm-desc">完整練習本課全部 <strong>${qTotal} 題</strong>。完成後即可解鎖後續賽制！</div>
         </div>
-        <button style="background:${isFullDone ? '#2e7d32' : '#2a75bb'};" onclick="startModeBattle('full')">
+        <button style="background:${isFullDone ? '#2e7d32' : '#2a75bb'};" onclick="launchGamePage('full')">
           ${isFullDone ? '🔄 重新挑戰完整賽' : '🚀 開始完整賽'}
         </button>
       </div>
 
       <div class="rm-arrow">➡</div>
 
-      <!-- 第二站分支 A：進步賽 -->
       <div class="rm-node ${isReviewOpen ? 'active-alert' : (isFullDone ? 'completed' : 'locked')}">
         <div>
           <div class="rm-step-tag">STEP 2A · 錯題特訓</div>
-          <div class="rm-title">
-            <span>🔥 進步賽</span>
-            <span>${isReviewOpen ? '🔓' : (isFullDone ? '🏅' : '🔒')}</span>
-          </div>
+          <div class="rm-title"><span>🔥 進步賽</span><span>${isReviewOpen ? '🔓' : (isFullDone ? '🏅' : '🔒')}</span></div>
           <div class="rm-desc">
             ${!isFullDone
               ? '請先完成「完整賽」以統計錯題。'
@@ -730,43 +632,48 @@
                   : '🎉 錯題已全部訂正清空！進步賽已自動關閉（若循環賽再錯題會重新開啟）。')}
           </div>
         </div>
-        <button ${!isReviewOpen ? 'disabled' : ''} style="background:${isReviewOpen ? '#e65100' : '#9e9e9e'};" onclick="startModeBattle('review')">
+        <button ${!isReviewOpen ? 'disabled' : ''} style="background:${isReviewOpen ? '#e65100' : '#9e9e9e'};" onclick="launchGamePage('review')">
           ${!isFullDone ? '🔒 尚未解鎖' : (hasWrong ? `🔥 開始訂正 (${wrongIds.length}題)` : '🏅 已清空關閉')}
         </button>
       </div>
 
-      <!-- 第二站分支 B：循環賽 -->
       <div class="rm-node ${isLoopOpen ? 'unlocked' : 'locked'}">
         <div>
           <div class="rm-step-tag">STEP 2B · 刷題抓寶</div>
-          <div class="rm-title">
-            <span>🔄 循環賽</span>
-            <span>${isLoopOpen ? '🔓' : '🔒'}</span>
-          </div>
+          <div class="rm-title"><span>🔄 循環賽</span><span>${isLoopOpen ? '🔓' : '🔒'}</span></div>
           <div class="rm-desc">
             ${isLoopOpen
               ? '本課已解鎖循環賽！從題庫隨機抽題完成 <strong>20 題</strong>，盡情衝高積分與捕獲寶可夢！'
               : '完成「完整賽」後永久解鎖！'}
           </div>
         </div>
-        <button ${!isLoopOpen ? 'disabled' : ''} style="background:${isLoopOpen ? '#2a75bb' : '#9e9e9e'};" onclick="startModeBattle('loop')">
+        <button ${!isLoopOpen ? 'disabled' : ''} style="background:${isLoopOpen ? '#2a75bb' : '#9e9e9e'};" onclick="launchGamePage('loop')">
           ${isLoopOpen ? '⚡ 開始 20 題循環賽' : '🔒 尚未解鎖'}
         </button>
       </div>
     `;
   }
 
-  /* 3. 圖鑑檢視（支援切換觀看自己與對手已捕獲的寶可夢） */
+  function launchGamePage(mode) {
+    saveSessionContext(true);
+    const params = new URLSearchParams({
+      player: currentPlayer.name,
+      subject: currentSubject,
+      lesson: currentLesson,
+      mode: mode,
+      hero: selectedHeroNum
+    });
+    window.location.href = `game.html?${params.toString()}`;
+  }
+
+  /* 圖鑑檢視 */
   function getPokemonImage(numStr) {
     const rawId = parseInt(numStr, 10) || 25;
     return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${rawId}.png`;
   }
 
   function fetchPokemonName(rawId, callback) {
-    if (pokemonPresetNames[rawId]) {
-      callback(pokemonPresetNames[rawId]);
-      return;
-    }
+    if (pokemonPresetNames[rawId]) { callback(pokemonPresetNames[rawId]); return; }
     fetch(`https://pokeapi.co/api/v2/pokemon-species/${rawId}/`)
       .then(res => res.json())
       .then(data => {
@@ -779,22 +686,9 @@
   }
 
   function selectHeroByNum(numStr) {
-    const padded = String(numStr).padStart(4, '0');
-    const rawId = parseInt(padded, 10);
-    const isRare = legendaryIds.includes(rawId);
-    activeHero = {
-      num: padded,
-      name: pokemonPresetNames[rawId] || `寶可夢 #${rawId}`,
-      maxHp: isRare ? 180 : 150,
-      currentHp: isRare ? 180 : 150,
-      atk: isRare ? 120 : 100
-    };
-    fetchPokemonName(rawId, (name) => {
-      activeHero.name = name;
-      const nameEl = document.getElementById("heroNameTxt");
-      if (nameEl) nameEl.innerText = name;
-      renderPokedexTabsAndGrid();
-    });
+    selectedHeroNum = String(numStr).padStart(4, '0');
+    saveSessionContext(false);
+    renderPokedexTabsAndGrid();
   }
 
   function switchPokedexView(playerName) {
@@ -806,8 +700,6 @@
     const tabsArea = document.getElementById("pokedexTabsArea");
     const grid = document.getElementById("lobbyPokedexGrid");
     const hintEl = document.getElementById("pokedexSubHint");
-
-    // 同步更新 allPlayers 中自己的最新圖鑑清單
     const playersList = allPlayers.map(p => p.name === currentPlayer.name ? currentPlayer : p);
 
     tabsArea.innerHTML = playersList.map(p => {
@@ -826,17 +718,15 @@
     const list = targetPlayer.pokedex || ["0025"];
 
     hintEl.innerText = isViewingSelf
-      ? "點擊「派牠上場」可更換你的出戰夥伴："
+      ? "點擊「派牠上場」可設定你的預設出戰夥伴："
       : `👀 正在觀看對手【${targetPlayer.name}】目前已捕獲的寶可夢（共 ${list.length} 隻）：`;
 
     grid.innerHTML = list.map(numStr => {
       const padded = String(numStr).padStart(4, '0');
       const rawId = parseInt(padded, 10);
-      const isSelected = isViewingSelf && (padded === activeHero.num);
+      const isSelected = isViewingSelf && (padded === selectedHeroNum);
       const pName = pokemonPresetNames[rawId] || `#${padded}`;
-      if (!pokemonPresetNames[rawId]) {
-        fetchPokemonName(rawId, () => renderPokedexTabsAndGrid());
-      }
+      if (!pokemonPresetNames[rawId]) fetchPokemonName(rawId, () => renderPokedexTabsAndGrid());
       return `
         <div class="pokedex-item" style="${isSelected ? 'border:2px solid #ffcb05;' : ''}">
           <img src="${getPokemonImage(padded)}">
@@ -850,681 +740,12 @@
     }).join("");
   }
 
-  /* 4. 進入三種競賽模式對戰舞台 */
-  function startModeBattle(mode) {
-    currentGameMode = mode;
-    const lessonKey = `${currentSubject}-${currentLesson}`;
-    lessonQuestions = allQuestions.filter(q => q.subject === currentSubject && q.lesson === currentLesson);
-
-    if (lessonQuestions.length === 0) {
-      alert("此課次尚無題目！");
-      return;
-    }
-
-    if (mode === "full") {
-      // 完整賽：將本課所有題目洗牌後逐一作答一遍
-      modeQueue = shuffleArray([...lessonQuestions]);
-      modeTotalTarget = modeQueue.length;
-      modeCompletedCount = 0;
-    } else if (mode === "loop") {
-      // 循環賽：隨機抽取湊滿 20 題
-      modeQueue = [];
-      for (let i = 0; i < 20; i++) {
-        const randQ = lessonQuestions[Math.floor(Math.random() * lessonQuestions.length)];
-        modeQueue.push({ ...randQ });
-      }
-      modeTotalTarget = 20;
-      modeCompletedCount = 0;
-    } else if (mode === "review") {
-      // 進步賽：只挑出本課錯題清單內的題目
-      const wrongIds = (currentPlayer.wrongQuestions && currentPlayer.wrongQuestions[lessonKey]) || [];
-      const matched = lessonQuestions.filter(q => wrongIds.includes(q.id));
-      if (matched.length === 0) {
-        alert("目前沒有待訂正的錯題！");
-        openLessonRoadmap(currentLesson);
-        return;
-      }
-      modeQueue = shuffleArray([...matched]);
-      modeTotalTarget = modeQueue.length;
-      modeCompletedCount = 0;
-    }
-
-    comboStreak = 0;
-    activeHero.currentHp = activeHero.maxHp;
-
-    showView("viewBattle");
-    updateBattleRoadmapIndicator();
-    spawnNewMonster();
-  }
-
-  function updateBattleRoadmapIndicator() {
-    const lessonKey = `${currentSubject}-${currentLesson}`;
-    const isFullDone = (currentPlayer.clearedLessons || []).includes(lessonKey);
-    const modeLabel = currentGameMode === "full" ? "📘 完整賽" : (currentGameMode === "loop" ? "🔄 循環賽" : "🔥 進步賽");
-    document.getElementById("battleHeaderTitle").innerText = `${currentSubject} - ${currentLesson} (${modeLabel})`;
-
-    const elFull = document.getElementById("brmFull");
-    const elReview = document.getElementById("brmReview");
-    const elLoop = document.getElementById("brmLoop");
-
-    elFull.className = "brm-step" + (currentGameMode === "full" ? " current" : (isFullDone ? " done" : ""));
-    elReview.className = "brm-step" + (currentGameMode === "review" ? " current" : "");
-    elLoop.className = "brm-step" + (currentGameMode === "loop" ? " current" : "");
-  }
-
-  function exitBattleToRoadmap() {
-    stopCaptureTimer();
-    if (pendingRounds > 0) {
-      triggerModalSettlement("🗺️ 返回路線圖結算", null, () => {
-        enterLobby();
-        openLessonRoadmap(currentLesson);
-      });
-    } else {
-      enterLobby();
-      openLessonRoadmap(currentLesson);
-    }
-  }
-
-  function spawnNewMonster() {
-    isWaitingNext = false;
-    isCaptureMode = false;
-    stopCaptureTimer();
-
-    const monsterImg = document.getElementById('monsterImg');
-    monsterImg.className = '';
-    monsterImg.style.opacity = '1';
-    monsterImg.style.transform = 'none';
-
-    document.getElementById('normalProgressStrip').style.display = 'flex';
-    document.getElementById('captureTimerBox').style.display = 'none';
-
-    const rawId = Math.floor(Math.random() * 1025) + 1;
-    const numStr = String(rawId).padStart(4, '0');
-    const isRare = legendaryIds.includes(rawId);
-
-    const baseMonsterHp = isRare ? 300 : 200;
-    const baseMonsterAtk = isRare ? 45 : 30;
-    const finalHp = Math.max(50, Math.round(baseMonsterHp * cloudSettings.hpMultiplier));
-    const finalAtk = Math.max(10, Math.round(baseMonsterAtk * cloudSettings.atkMultiplier));
-
-    activeMonster = {
-      num: numStr,
-      rawId: rawId,
-      isRare: isRare,
-      name: pokemonPresetNames[rawId] || `寶可夢 #${rawId}`,
-      maxHp: finalHp,
-      currentHp: finalHp,
-      atk: finalAtk
-    };
-
-    activeHero.currentHp = Math.min(activeHero.maxHp, activeHero.currentHp + 50);
-
-    document.getElementById('heroImg').src = getPokemonImage(activeHero.num);
-    document.getElementById('heroNameTxt').innerText = activeHero.name;
-    monsterImg.src = getPokemonImage(activeMonster.num);
-    document.getElementById('monsterNumTxt').innerText = activeMonster.num;
-    document.getElementById('monsterNameTxt').innerText = activeMonster.name;
-
-    fetchPokemonName(rawId, (name) => {
-      activeMonster.name = name;
-      document.getElementById('monsterNameTxt').innerText = name;
-    });
-
-    updateBattleHUD();
-    loadNextQuestion();
-  }
-
-  function updateBattleHUD() {
-    document.getElementById("sessionScoreTxt").innerText = pendingScore;
-    document.getElementById("roundProgressTxt").innerText = `${pendingRounds} / ${cloudSettings.uploadRounds}`;
-    document.getElementById("streakTxt").innerText = `${comboStreak} 連擊`;
-
-    if (currentGameMode === "review") {
-      document.getElementById("modeProgressTxt").innerText = `剩餘 ${modeQueue.length} 題待訂正`;
-    } else {
-      document.getElementById("modeProgressTxt").innerText = `${modeCompletedCount} / ${modeTotalTarget} 題`;
-    }
-
-    document.getElementById('heroHpTxt').innerText = activeHero.currentHp;
-    document.getElementById('heroMaxHpTxt').innerText = activeHero.maxHp;
-    document.getElementById('heroAtkTxt').innerText = activeHero.atk;
-    document.getElementById('heroHpBar').style.width = Math.max(0, (activeHero.currentHp / activeHero.maxHp) * 100) + '%';
-
-    document.getElementById('monsterHpTxt').innerText = activeMonster.currentHp;
-    document.getElementById('monsterMaxHpTxt').innerText = activeMonster.maxHp;
-    document.getElementById('monsterAtkTxt').innerText = activeMonster.atk;
-    document.getElementById('monsterHpBar').style.width = Math.max(0, (activeMonster.currentHp / activeMonster.maxHp) * 100) + '%';
-  }
-
-  function loadNextQuestion() {
-    isWaitingNext = false;
-
-    if (modeQueue.length === 0) {
-      // 理論上在答題結束當下就會觸發結算，若捕獲戰結束剛好題庫用完則從本課隨機補 1 題作捕獲決勝題
-      const fallback = lessonQuestions[Math.floor(Math.random() * lessonQuestions.length)];
-      currentQuestionObj = { ...fallback };
-    } else {
-      currentQuestionObj = { ...modeQueue[0] };
-    }
-
-    questionStartTime = Date.now();
-    const modeTag = currentGameMode === "full" ? "📘 完整賽" : (currentGameMode === "loop" ? "🔄 循環賽" : "🔥 進步賽");
-    document.getElementById("qBadgeText").innerText = isCaptureMode ? "🎯 捕獲決勝題" : `${modeTag} · 第 ${modeCompletedCount + 1} 題`;
-    document.getElementById("questionText").innerText = currentQuestionObj.question;
-
-    const imgEl = document.getElementById("questionImg");
-    if (currentQuestionObj.image) {
-      imgEl.src = currentQuestionObj.image;
-      imgEl.style.display = "block";
-    } else {
-      imgEl.style.display = "none";
-    }
-
-    const opts = currentQuestionObj.options;
-    const keys = ["A", "B", "C", "D"].filter(k => opts[k] && opts[k].trim() !== "");
-    const grid = document.getElementById("optionsGrid");
-
-    grid.innerHTML = keys.map(k => `
-      <button class="option-btn" id="optBtn_${k}" onclick="submitOption('${k}')">
-        <span class="option-badge">${k}</span>
-        <span>${escapeHtml(opts[k])}</span>
-      </button>
-    `).join("");
-  }
-
-  function recordWrongQuestion(qId) {
-    const lessonKey = `${currentSubject}-${currentLesson}`;
-    if (!currentPlayer.wrongQuestions) currentPlayer.wrongQuestions = {};
-    if (!currentPlayer.wrongQuestions[lessonKey]) currentPlayer.wrongQuestions[lessonKey] = [];
-    if (!currentPlayer.wrongQuestions[lessonKey].includes(qId)) {
-      currentPlayer.wrongQuestions[lessonKey].push(qId);
-    }
-  }
-
-  function removeWrongQuestion(qId) {
-    const lessonKey = `${currentSubject}-${currentLesson}`;
-    if (currentPlayer.wrongQuestions && currentPlayer.wrongQuestions[lessonKey]) {
-      currentPlayer.wrongQuestions[lessonKey] = currentPlayer.wrongQuestions[lessonKey].filter(id => id !== qId);
-    }
-  }
-
-  function submitOption(chosenKey) {
-    if (isWaitingNext) return;
-    isWaitingNext = true;
-
-    document.querySelectorAll(".option-btn").forEach(btn => btn.disabled = true);
-    const correctKey = currentQuestionObj.answer;
-    const isCorrect = (chosenKey === correctKey);
-
-    const chosenBtn = document.getElementById(`optBtn_${chosenKey}`);
-    const correctBtn = document.getElementById(`optBtn_${correctKey}`);
-    if (isCorrect) {
-      if (chosenBtn) chosenBtn.classList.add("opt-correct");
-    } else {
-      if (chosenBtn) chosenBtn.classList.add("opt-wrong");
-      if (correctBtn) correctBtn.classList.add("opt-correct");
-    }
-
-    if (isCaptureMode) {
-      executeCaptureAttempt(isCorrect);
-      return;
-    }
-
-    const elapsedSec = (Date.now() - questionStartTime) / 1000;
-    pendingRounds++;
-
-    triggerAnimation('heroImg', 'hero-attack', 350);
-
-    setTimeout(() => {
-      if (isCorrect) {
-        comboStreak++;
-        const speedBonus = elapsedSec <= 5.0 ? 5 : 0;
-        const gained = 10 + speedBonus;
-        pendingScore += gained;
-        pendingCorrectCount++;
-
-        // 移除已答對題目
-        modeQueue.shift();
-        modeCompletedCount++;
-
-        // 若是進步賽答對，從雲端錯題清單移除這題
-        if (currentGameMode === "review") {
-          removeWrongQuestion(currentQuestionObj.id);
-        }
-
-        triggerAnimation('monsterImg', 'damaged-shake', 350);
-        activeMonster.currentHp = Math.max(0, activeMonster.currentHp - activeHero.atk);
-        updateBattleHUD();
-
-        document.getElementById('battleMsg').className = 'feedback correct';
-        document.getElementById('battleMsg').innerText = `⚡ 答對！+${gained}分${speedBonus > 0 ? '(快速!)' : ''}，造成 ${activeHero.atk} 點傷害！`;
-
-        // 檢查本賽制是否已經全部完成
-        if (modeQueue.length === 0) {
-          setTimeout(() => handleModeFinished(), 600);
-          return;
-        }
-
-        if (pendingRounds >= cloudSettings.uploadRounds) {
-          triggerSilentBackgroundUpload();
-        }
-
-        if (activeMonster.currentHp <= 0) {
-          setTimeout(() => startCapturePhase(), 550);
-          return;
-        }
-
-        setTimeout(() => loadNextQuestion(), 550);
-
-      } else {
-        comboStreak = 0;
-        // 選項 A：無論在完整賽、循環賽或進步賽答錯，都紀錄進錯題清單
-        recordWrongQuestion(currentQuestionObj.id);
-
-        if (currentGameMode === "review") {
-          // 進步賽答錯不移除，移到佇列最後面等一下再考一次，直到答對為止
-          const failedQ = modeQueue.shift();
-          modeQueue.push(failedQ);
-        } else {
-          // 完整賽或循環賽答錯：計入已完成題數並推進下一題（錯題已收進進步賽）
-          modeQueue.shift();
-          modeCompletedCount++;
-        }
-
-        updateBattleHUD();
-        document.getElementById('battleMsg').className = 'feedback wrong';
-        document.getElementById('battleMsg').innerText = `✕ 答錯（已收錄進進步賽）！正確答案是 (${correctKey}) ${currentQuestionObj.options[correctKey]}`;
-
-        if (modeQueue.length === 0) {
-          setTimeout(() => handleModeFinished(), 900);
-          return;
-        }
-
-        if (pendingRounds >= cloudSettings.uploadRounds) {
-          triggerSilentBackgroundUpload();
-        }
-
-        setTimeout(() => {
-          triggerAnimation('monsterImg', 'monster-attack', 350);
-          setTimeout(() => {
-            triggerAnimation('heroImg', 'damaged-shake', 350);
-            activeHero.currentHp = Math.max(0, activeHero.currentHp - activeMonster.atk);
-            if (activeHero.currentHp <= 0) {
-              rotateNextHero();
-              document.getElementById('battleMsg').innerText = `🔄 夥伴體力耗盡，自動切換【${activeHero.name}】繼續戰鬥！`;
-            }
-            updateBattleHUD();
-            setTimeout(() => loadNextQuestion(), 1000);
-          }, 180);
-        }, 450);
-      }
-    }, 180);
-  }
-
-  /* 處理三種賽制完成時的結算與解鎖邏輯 */
-  function handleModeFinished() {
-    const lessonKey = `${currentSubject}-${currentLesson}`;
-    const wrongCount = (currentPlayer.wrongQuestions && currentPlayer.wrongQuestions[lessonKey])
-      ? currentPlayer.wrongQuestions[lessonKey].length
-      : 0;
-
-    if (currentGameMode === "full") {
-      if (!currentPlayer.clearedLessons.includes(lessonKey)) {
-        currentPlayer.clearedLessons.push(lessonKey);
-        pendingScore += 30;
-      }
-      const msg = wrongCount > 0
-        ? `🎉 完整賽完成！已解鎖【循環賽】與【進步賽 (待訂正 ${wrongCount} 題)】！`
-        : `🏆 太強了！完整賽全對滿分通關！已解鎖【循環賽】！`;
-      triggerModalSettlement(msg, null, () => {
-        enterLobby();
-        openLessonRoadmap(currentLesson);
-      });
-
-    } else if (currentGameMode === "loop") {
-      pendingScore += 20;
-      const msg = wrongCount > 0
-        ? `🎊 20 題循環賽完成！本次有 ${wrongCount} 題錯題已自動加入【進步賽】！`
-        : `🎊 20 題循環賽完美結束！額外獎勵 +20 分！`;
-      triggerModalSettlement(msg, null, () => {
-        enterLobby();
-        openLessonRoadmap(currentLesson);
-      });
-
-    } else if (currentGameMode === "review") {
-      // 進步賽全部答對清空！隨機贈送一隻未擁有的寶可夢
-      const giftNum = grantRandomNewPokemon();
-      pendingScore += 30;
-      createConfetti(60);
-      triggerModalSettlement("🏅 進步賽全對清空！關閉進步賽並獲得神秘寶可夢！", giftNum, () => {
-        enterLobby();
-        openLessonRoadmap(currentLesson);
-      });
-    }
-  }
-
-  function grantRandomNewPokemon() {
-    const owned = new Set(currentPlayer.pokedex || ["0025"]);
-    // 優先從稀有神獸與人氣寶可夢池中挑選尚未擁有的，若全滿則從 1~1025 隨機挑
-    const priorityPool = [
-      "0001", "0004", "0007", "0150", "0151", "0252", "0255", "0258",
-      "0384", "0448", "0493", "0658", "0700", "0778", "0888", "0889",
-      "1007", "1008", "1014", "1024", "1025"
-    ];
-    const unownedPriority = priorityPool.filter(id => !owned.has(id));
-    let chosenNum = "";
-    if (unownedPriority.length > 0) {
-      chosenNum = unownedPriority[Math.floor(Math.random() * unownedPriority.length)];
-    } else {
-      for (let tries = 0; tries < 50; tries++) {
-        const cand = String(Math.floor(Math.random() * 1025) + 1).padStart(4, "0");
-        if (!owned.has(cand)) { chosenNum = cand; break; }
-      }
-      if (!chosenNum) chosenNum = String(Math.floor(Math.random() * 1025) + 1).padStart(4, "0");
-    }
-
-    if (!currentPlayer.pokedex.includes(chosenNum)) {
-      currentPlayer.pokedex.push(chosenNum);
-      pendingNewCaught.push(chosenNum);
-    }
-    return chosenNum;
-  }
-
-  function rotateNextHero() {
-    const list = currentPlayer.pokedex || ["0025"];
-    const curIdx = list.indexOf(activeHero.num);
-    const nextNum = list[(curIdx + 1) % list.length];
-    selectHeroByNum(nextNum);
-    activeHero.currentHp = activeHero.maxHp;
-  }
-
-  /* 5. 限時捕獲階段（神獸捕獲難度微調） */
-  function startCapturePhase() {
-    isCaptureMode = true;
-    captureTimeElapsed = 0;
-    document.getElementById('normalProgressStrip').style.display = 'none';
-    document.getElementById('captureTimerBox').style.display = 'block';
-    document.getElementById('battleMsg').className = 'feedback correct';
-    document.getElementById('battleMsg').innerText = `💥【${activeMonster.name}】倒下了！快答對題目投出高級精靈球！`;
-
-    loadNextQuestion();
-    stopCaptureTimer();
-    captureTimerInterval = setInterval(() => {
-      captureTimeElapsed += 0.1;
-      document.getElementById('captureTimerTxt').innerText = captureTimeElapsed.toFixed(1);
-    }, 100);
-  }
-
-  function stopCaptureTimer() {
-    if (captureTimerInterval) clearInterval(captureTimerInterval);
-    captureTimerInterval = null;
-  }
-
-  function executeCaptureAttempt(isCorrect) {
-    stopCaptureTimer();
-    let ballName = "🔴 精靈球";
-    let ballIcon = "🔴";
-    let catchRate = 0.50;
-
-    if (isCorrect) {
-      pendingScore += 15;
-      if (captureTimeElapsed <= 6.0) {
-        ballName = "🟣 大師球"; ballIcon = "🟣";
-        catchRate = activeMonster.isRare ? 0.65 : 0.90;
-      } else if (captureTimeElapsed <= 12.0) {
-        ballName = "🟡 高級球"; ballIcon = "🟡";
-        catchRate = activeMonster.isRare ? 0.45 : 0.70;
-      } else {
-        ballName = "🔴 精靈球"; ballIcon = "🔴";
-        catchRate = activeMonster.isRare ? 0.30 : 0.55;
-      }
-    } else {
-      ballName = "🔴 普通球(答錯)";
-      catchRate = activeMonster.isRare ? 0.15 : 0.25;
-    }
-
-    const ball = document.getElementById('pokeballSprite');
-    ball.innerText = ballIcon;
-    ball.className = '';
-    ball.style.display = 'block';
-    void ball.offsetWidth;
-    ball.classList.add('ball-throw');
-
-    setTimeout(() => {
-      const success = Math.random() < catchRate;
-      if (success) {
-        triggerAnimation('monsterImg', 'capture-shrink', 700);
-        setTimeout(() => {
-          ball.style.display = 'none';
-          const isNew = !currentPlayer.pokedex.includes(activeMonster.num);
-          if (isNew) {
-            currentPlayer.pokedex.push(activeMonster.num);
-            pendingNewCaught.push(activeMonster.num);
-          }
-          pendingScore += 20;
-          updateBattleHUD();
-          createConfetti(40);
-
-          document.getElementById('battleMsg').className = 'feedback correct';
-          document.getElementById('battleMsg').innerText = `🎉 用【${ballName}】成功收服【${activeMonster.name}】！${isNew ? '登錄新圖鑑 +20分！' : '+20分！'}`;
-          setTimeout(() => {
-            if (modeQueue.length === 0) handleModeFinished();
-            else spawnNewMonster();
-          }, 1400);
-        }, 700);
-      } else {
-        ball.classList.remove('ball-throw');
-        void ball.offsetWidth;
-        ball.classList.add('ball-rebound');
-        triggerAnimation('monsterImg', 'monster-fled', 700);
-        document.getElementById('battleMsg').className = 'feedback wrong';
-        document.getElementById('battleMsg').innerText = `💨【${activeMonster.name}】掙脫了【${ballName}】逃走了！`;
-        setTimeout(() => {
-          ball.style.display = 'none';
-          if (modeQueue.length === 0) handleModeFinished();
-          else spawnNewMonster();
-        }, 1400);
-      }
-    }, 650);
-  }
-
-  function triggerAnimation(id, cls, ms) {
-    const el = document.getElementById(id);
-    el.classList.remove(cls);
-    void el.offsetWidth;
-    el.classList.add(cls);
-    setTimeout(() => el.classList.remove(cls), ms);
-  }
-
-  /* 6. 背景靜默上傳與結算彈窗 */
-  let afterSettleCallback = null;
-
-  function resetPendingBuffer() {
-    pendingRounds = 0;
-    pendingScore = 0;
-    pendingCorrectCount = 0;
-    pendingNewCaught = [];
-  }
-
-  async function triggerSilentBackgroundUpload() {
-    if (isBackgroundUploading || pendingRounds === 0) return;
-    isBackgroundUploading = true;
-
-    const url = localStorage.getItem(STORAGE_URL_KEY);
-    const snapRounds = pendingRounds;
-    const snapScore = pendingScore;
-    const snapCorrect = pendingCorrectCount;
-    const snapCaught = pendingNewCaught.length;
-
-    const payload = {
-      playerName: currentPlayer.name,
-      subject: currentSubject || "綜合",
-      lesson: currentLesson || "練習",
-      sessionScore: snapScore,
-      correctCount: snapCorrect,
-      newCaughtCount: snapCaught,
-      note: `滿${snapRounds}題背景自動存檔`,
-      clearedLessons: currentPlayer.clearedLessons,
-      pokedex: currentPlayer.pokedex,
-      wrongQuestions: currentPlayer.wrongQuestions
-    };
-
-    currentPlayer.totalScore += snapScore;
-    resetPendingBuffer();
-    updateBattleHUD();
-
-    try {
-      const res = await fetch(url, { method: "POST", body: JSON.stringify(payload) });
-      const json = await res.json();
-      if (json.status === "success") {
-        showToast(`☁️ 已自動將 ${snapRounds} 題戰績（+${snapScore}分）存入雲端！`);
-      } else {
-        throw new Error(json.message);
-      }
-    } catch (err) {
-      currentPlayer.totalScore -= snapScore;
-      pendingRounds += snapRounds;
-      pendingScore += snapScore;
-      pendingCorrectCount += snapCorrect;
-      updateBattleHUD();
-      showToast("⚠️ 網路不穩，戰績暫留本機稍後再傳", true);
-    } finally {
-      isBackgroundUploading = false;
-    }
-  }
-
-  function manualUploadPending() {
-    if (pendingRounds === 0) return;
-    triggerModalSettlement("☁️ 手動同步戰績結算", null, () => {
-      enterLobby();
-    });
-  }
-
-  async function triggerModalSettlement(titleText, rewardPokemonNum, callback) {
-    afterSettleCallback = callback;
-    const modal = document.getElementById("settleModal");
-    const statusEl = document.getElementById("settleUploadStatus");
-    const pkEl = document.getElementById("settlePkCompare");
-    const closeBtn = document.getElementById("btnCloseSettle");
-    const rewardBox = document.getElementById("rewardPokemonBox");
-
-    if (rewardPokemonNum) {
-      const rawId = parseInt(rewardPokemonNum, 10);
-      rewardBox.style.display = "block";
-      document.getElementById("rewardPokemonImg").src = getPokemonImage(rewardPokemonNum);
-      document.getElementById("rewardPokemonName").innerText = pokemonPresetNames[rawId] || `寶可夢 #${rewardPokemonNum}`;
-      fetchPokemonName(rawId, (name) => {
-        document.getElementById("rewardPokemonName").innerText = name;
-      });
-    } else {
-      rewardBox.style.display = "none";
-    }
-
-    const modeLabel = currentGameMode === "full" ? "完整賽" : (currentGameMode === "loop" ? "循環賽" : "進步賽");
-    document.getElementById("settleTitle").innerText = titleText;
-    document.getElementById("settleStats").innerHTML = `
-      <div>👤 訓練師：<strong>${escapeHtml(currentPlayer.name)}</strong></div>
-      <div>🗺️ 挑戰關卡：<strong>${escapeHtml(currentSubject)} - ${escapeHtml(currentLesson)} (${modeLabel})</strong></div>
-      <div>✅ 本次答對：<strong>${pendingCorrectCount}</strong> 題</div>
-      <div>⭐ 本次新增積分：<strong style="color:#d32f2f; font-size:18px;">+${pendingScore} 分</strong></div>
-    `;
-
-    statusEl.style.display = "block";
-    statusEl.style.color = "#e65100";
-    statusEl.innerText = "⏳ 正在將戰績與路線圖進度寫入 Google 試算表...";
-    pkEl.style.display = "none";
-    closeBtn.style.display = "none";
-    modal.style.display = "flex";
-
-    const url = localStorage.getItem(STORAGE_URL_KEY);
-    const payload = {
-      playerName: currentPlayer.name,
-      subject: currentSubject || "綜合",
-      lesson: currentLesson || "練習",
-      sessionScore: pendingScore,
-      correctCount: pendingCorrectCount,
-      newCaughtCount: pendingNewCaught.length,
-      note: `${modeLabel}結算`,
-      clearedLessons: currentPlayer.clearedLessons,
-      pokedex: currentPlayer.pokedex,
-      wrongQuestions: currentPlayer.wrongQuestions
-    };
-
-    try {
-      const postRes = await fetch(url, { method: "POST", body: JSON.stringify(payload) });
-      const postJson = await postRes.json();
-      if (postJson.status !== "success") throw new Error(postJson.message || "寫入失敗");
-
-      const getRes = await fetch(url);
-      const getJson = await getRes.json();
-      if (getJson.status === "success") {
-        allPlayers = getJson.players || allPlayers;
-        const me = allPlayers.find(p => p.name === currentPlayer.name);
-        if (me) currentPlayer = JSON.parse(JSON.stringify(me));
-      }
-
-      resetPendingBuffer();
-
-      statusEl.style.color = "#2e7d32";
-      statusEl.innerText = "✅ 雲端同步完成！最新訓練師排行榜：";
-
-      pkEl.style.display = "block";
-      pkEl.innerHTML = allPlayers.map(p => `
-        <div style="background:#fff8e1; border:1px solid #ffcb05; border-radius:8px; padding:8px; margin-bottom:6px; display:flex; justify-content:space-between; font-size:14px;">
-          <strong>👤 ${escapeHtml(p.name)}</strong>
-          <span>總分：<strong style="color:#d32f2f;">${p.totalScore}</strong> 分 ｜ 圖鑑：<strong>${(p.pokedex || []).length}</strong> 隻</span>
-        </div>
-      `).join("");
-
-    } catch (err) {
-      statusEl.style.color = "#c62828";
-      statusEl.innerText = "⚠️ 雲端上傳失敗，進度仍暫存於本機。";
-    } finally {
-      closeBtn.style.display = "block";
-    }
-  }
-
-  function closeSettleModal() {
-    document.getElementById("settleModal").style.display = "none";
-    if (typeof afterSettleCallback === "function") {
-      const cb = afterSettleCallback;
-      afterSettleCallback = null;
-      cb();
-    }
-  }
-
-  function shuffleArray(arr) {
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    return arr;
-  }
-
-  function createConfetti(count = 30) {
-    const container = document.getElementById('confetti-container');
-    const colors = ['#f44336', '#e91e63', '#9c27b0', '#2196f3', '#4caf50', '#ffeb3b', '#ff9800'];
-    for (let i = 0; i < count; i++) {
-      const c = document.createElement('div');
-      c.className = 'confetti';
-      c.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
-      c.style.left = Math.random() * 100 + 'vw';
-      const size = Math.random() * 8 + 6 + 'px';
-      c.style.width = size; c.style.height = size;
-      const dur = Math.random() * 1.5 + 1 + 's';
-      c.style.animation = `confetti-fall ${dur} ease-out forwards`;
-      container.appendChild(c);
-      setTimeout(() => c.remove(), parseFloat(dur) * 1000);
-    }
-  }
-
   function escapeHtml(str) {
     return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   }
   function escapeAttr(str) {
-    return String(str).replace(/'/g, "'");
+    return String(str).replace(/'/g, "\'");
   }
 </script>
-
 </body>
 </html>
