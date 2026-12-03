@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>寶可夢對戰競技場 v3.3</title>
+  <title>寶可夢對戰競技場 v3.4</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background: #1b1b2f; color: #333; display: flex; justify-content: center; padding: 12px; margin: 0; user-select: none; overflow-x: hidden; }
     .card { background: #fdfdfd; padding: 18px; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); max-width: 720px; width: 100%; position: relative; min-height: 580px; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; border: 4px solid #ffcb05; }
@@ -74,14 +74,16 @@
     .progress-strip { background: #e8f0fe; border: 2px solid #2a75bb; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 13px; color: #1c4b7a; flex-wrap: wrap; gap: 4px; }
     .capture-timer-box { background: #fff3e0; border: 2px solid #ff9700; color: #e65100; border-radius: 8px; padding: 6px 10px; margin-bottom: 8px; text-align: center; font-weight: bold; font-size: 14px; display: none; }
 
-    /* 選擇題互動區 */
+    /* 選擇題與是非題互動區 */
     .quiz-box { background: #fff; border: 2px solid #ddd; border-radius: 12px; padding: 12px; }
     .question-header { display: flex; justify-content: space-between; font-size: 12px; color: #666; margin-bottom: 6px; }
     .question-text { font-size: 18px; font-weight: bold; color: #222; line-height: 1.45; margin-bottom: 10px; }
     .question-img { max-width: 100%; max-height: 180px; border-radius: 8px; border: 1px solid #ccc; display: block; margin: 0 auto 10px auto; object-fit: contain; }
 
     .options-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+    .options-grid.tf-mode { grid-template-columns: 1fr 1fr; gap: 12px; }
     .option-btn { background: #f8f9fa; color: #222; border: 2px solid #2a75bb; border-radius: 10px; padding: 12px 14px; font-size: 16px; font-weight: bold; text-align: left; display: flex; align-items: center; gap: 10px; margin: 0; }
+    .options-grid.tf-mode .option-btn { justify-content: center; text-align: center; padding: 16px 10px; font-size: 18px; }
     .option-btn:hover:not(:disabled) { background: #e8f0fe; }
     .option-badge { background: #2a75bb; color: #fff; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; justify-content: center; align-items: center; font-size: 14px; flex-shrink: 0; }
     .option-btn.opt-correct { background: #e6f4ea; border-color: #34a853; color: #137333; }
@@ -103,7 +105,7 @@
     .confetti { position: absolute; width: 10px; height: 10px; opacity: 0; }
     @keyframes confetti-fall { 0% { transform: translateY(-100px) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
   </style>
-<script type="text/javascript" nonce="2eb92440d4cf40248200c529584" src="//local.adguard.org?ts=1796192170008&amp;type=content-script&amp;dmn=contribution.usercontent.google.com&amp;url=https%3A%2F%2Fcontribution.usercontent.google.com%2Fdownload%3Fc%3DCgxiYXJkX3N0b3JhZ2USUBINcmVzcG9uc2VfZGF0YRo_CjAzYjJhNmUxOTcyY2Y2ODEzMDAwNjYxYTBiZjdhYmE5ZDAxYWY4NzhiZTQxMzA1ZmMSCxIHEPeonfyaBRgB%26filename%3Dgame.html%26opi%3D103135050&amp;app=chrome.exe&amp;css=3&amp;js=1&amp;rel=1&amp;rji=1&amp;sbe=1&amp;stealth=1&amp;st-dnt"></script><script type="text/javascript" nonce="2eb92440d4cf40248200c529584" src="//local.adguard.org?ts=1796192170008&amp;name=AdGuard%20Extra&amp;type=user-script"></script></head>
+</head>
 <body onclick="initAudioOnFirstClick()">
 
 <audio id="bgmPlayer" loop preload="auto">
@@ -471,6 +473,25 @@
     document.getElementById('monsterHpBar').style.width = Math.max(0, (activeMonster.currentHp / activeMonster.maxHp) * 100) + '%';
   }
 
+  // 輔助函式：標準化答案並判斷是否為是非題
+  function getNormalizedQuestionMeta(qObj) {
+    const opts = qObj.options || {};
+    let ans = String(qObj.answer || "").trim().toUpperCase();
+    const isTfAnswer = ["O", "○", "是", "對", "TRUE", "T", "正確", "X", "×", "否", "錯", "FALSE", "F", "錯誤"].includes(ans);
+    if (["O", "○", "是", "對", "TRUE", "T", "正確"].includes(ans)) ans = "A";
+    else if (["X", "×", "否", "錯", "FALSE", "F", "錯誤"].includes(ans)) ans = "B";
+
+    const hasCD = (opts.C && opts.C.trim() !== "") || (opts.D && opts.D.trim() !== "");
+    const isTrueFalse = isTfAnswer || !hasCD;
+
+    return {
+      isTrueFalse,
+      correctKey: ans,
+      labelA: (opts.A && opts.A.trim() !== "") ? opts.A.trim() : "⭕ 是（正確）",
+      labelB: (opts.B && opts.B.trim() !== "") ? opts.B.trim() : "❌ 否（錯誤）"
+    };
+  }
+
   function loadNextQuestion() {
     isWaitingNext = false;
     if (modeQueue.length === 0) {
@@ -480,23 +501,42 @@
       currentQuestionObj = { ...modeQueue[0] };
     }
 
+    const meta = getNormalizedQuestionMeta(currentQuestionObj);
+    const typeTag = meta.isTrueFalse ? "【是非題】" : "【選擇題】";
+
     questionStartTime = Date.now();
     const modeTag = currentGameMode === "full" ? "📘 完整賽" : (currentGameMode === "loop" ? "🔄 循環賽" : "🔥 進步賽");
-    document.getElementById("qBadgeText").innerText = isCaptureMode ? "🎯 捕獲決勝題" : `${modeTag} · 第 ${modeCompletedCount + 1} 題`;
+    document.getElementById("qBadgeText").innerText = isCaptureMode
+      ? `🎯 捕獲決勝題 ${typeTag}`
+      : `${modeTag} · 第 ${modeCompletedCount + 1} 題 ${typeTag}`;
     document.getElementById("questionText").innerText = currentQuestionObj.question;
 
     const imgEl = document.getElementById("questionImg");
     if (currentQuestionObj.image) { imgEl.src = currentQuestionObj.image; imgEl.style.display = "block"; }
     else { imgEl.style.display = "none"; }
 
-    const opts = currentQuestionObj.options;
-    const keys = ["A", "B", "C", "D"].filter(k => opts[k] && opts[k].trim() !== "");
-    document.getElementById("optionsGrid").innerHTML = keys.map(k => `
-      <button class="option-btn" id="optBtn_${k}" onclick="submitOption('${k}')">
-        <span class="option-badge">${k}</span>
-        <span>${escapeHtml(opts[k])}</span>
-      </button>
-    `).join("");
+    const grid = document.getElementById("optionsGrid");
+    if (meta.isTrueFalse) {
+      grid.classList.add("tf-mode");
+      grid.innerHTML = `
+        <button class="option-btn" id="optBtn_A" onclick="submitOption('A')">
+          <span>${escapeHtml(meta.labelA)}</span>
+        </button>
+        <button class="option-btn" id="optBtn_B" onclick="submitOption('B')">
+          <span>${escapeHtml(meta.labelB)}</span>
+        </button>
+      `;
+    } else {
+      grid.classList.remove("tf-mode");
+      const opts = currentQuestionObj.options;
+      const keys = ["A", "B", "C", "D"].filter(k => opts[k] && opts[k].trim() !== "");
+      grid.innerHTML = keys.map(k => `
+        <button class="option-btn" id="optBtn_${k}" onclick="submitOption('${k}')">
+          <span class="option-badge">${k}</span>
+          <span>${escapeHtml(opts[k])}</span>
+        </button>
+      `).join("");
+    }
   }
 
   function recordWrongQuestion(qId) {
@@ -518,7 +558,8 @@
     isWaitingNext = true;
 
     document.querySelectorAll(".option-btn").forEach(btn => btn.disabled = true);
-    const correctKey = currentQuestionObj.answer;
+    const meta = getNormalizedQuestionMeta(currentQuestionObj);
+    const correctKey = meta.correctKey;
     const isCorrect = (chosenKey === correctKey);
 
     const chosenBtn = document.getElementById(`optBtn_${chosenKey}`);
@@ -568,8 +609,12 @@
         }
 
         updateBattleHUD();
+        const correctTextDisplay = meta.isTrueFalse
+          ? (correctKey === "A" ? meta.labelA : meta.labelB)
+          : `(${correctKey}) ${currentQuestionObj.options[correctKey] || ""}`;
+
         document.getElementById('battleMsg').className = 'feedback wrong';
-        document.getElementById('battleMsg').innerText = `✕ 答錯（已收錄進進步賽）！正確答案是 (${correctKey}) ${currentQuestionObj.options[correctKey]}`;
+        document.getElementById('battleMsg').innerText = `✕ 答錯（已收錄進進步賽）！正確答案是 ${correctTextDisplay}`;
 
         if (modeQueue.length === 0) { setTimeout(() => handleModeFinished(), 900); return; }
         if (pendingRounds >= cloudSettings.uploadRounds) triggerSilentBackgroundUpload();
