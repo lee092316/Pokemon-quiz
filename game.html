@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>寶可夢對戰競技場 v3.4</title>
+  <title>寶可夢對戰競技場 v3.5</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background: #1b1b2f; color: #333; display: flex; justify-content: center; padding: 12px; margin: 0; user-select: none; overflow-x: hidden; }
     .card { background: #fdfdfd; padding: 18px; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); max-width: 720px; width: 100%; position: relative; min-height: 580px; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; border: 4px solid #ffcb05; }
@@ -267,6 +267,40 @@
     setTimeout(() => { el.style.display = "none"; }, 2600);
   }
 
+  // 將任何格式的題目物件正規化，確保擁有穩定的 id 與 { A, B, C, D } 選項結構
+  function normalizeQuestionItem(rawQ, fallbackIdx) {
+    let optsObj = { A: "", B: "", C: "", D: "" };
+    if (Array.isArray(rawQ.options)) {
+      optsObj.A = String(rawQ.options[0] || "").trim();
+      optsObj.B = String(rawQ.options[1] || "").trim();
+      optsObj.C = String(rawQ.options[2] || "").trim();
+      optsObj.D = String(rawQ.options[3] || "").trim();
+    } else if (rawQ.options && typeof rawQ.options === "object") {
+      optsObj.A = String(rawQ.options.A || "").trim();
+      optsObj.B = String(rawQ.options.B || "").trim();
+      optsObj.C = String(rawQ.options.C || "").trim();
+      optsObj.D = String(rawQ.options.D || "").trim();
+    } else {
+      optsObj.A = String(rawQ["選項A"] || rawQ.optionA || "").trim();
+      optsObj.B = String(rawQ["選項B"] || rawQ.optionB || "").trim();
+      optsObj.C = String(rawQ["選項C"] || rawQ.optionC || "").trim();
+      optsObj.D = String(rawQ["選項D"] || rawQ.optionD || "").trim();
+    }
+
+    const qText = String(rawQ.question || rawQ["題目"] || "").trim();
+    const stableId = String(rawQ.id || rawQ.md5 || rawQ["MD5"] || `q_${fallbackIdx}_${qText.slice(0, 12)}`);
+
+    return {
+      id: stableId,
+      subject: String(rawQ.subject || rawQ["科目"] || "").trim(),
+      lesson: String(rawQ.lesson || rawQ["課次"] || "").trim(),
+      question: qText,
+      image: String(rawQ.image || rawQ["圖片網址"] || "").trim(),
+      options: optsObj,
+      answer: String(rawQ.answer || rawQ["正確答案"] || "").trim().toUpperCase()
+    };
+  }
+
   window.onload = async function() {
     const params = new URLSearchParams(window.location.search);
     const playerName = params.get("player");
@@ -286,7 +320,7 @@
       const data = await res.json();
       if (data.status !== "success") throw new Error(data.message || "讀取失敗");
 
-      allQuestions = data.questions || [];
+      allQuestions = (data.questions || []).map((q, idx) => normalizeQuestionItem(q, idx));
       allPlayers = data.players || [];
       if (data.settings) {
         cloudSettings = {
@@ -305,6 +339,7 @@
 
       currentPlayer = JSON.parse(JSON.stringify(found));
       if (!currentPlayer.pokedex || currentPlayer.pokedex.length === 0) currentPlayer.pokedex = ["0025"];
+      if (!currentPlayer.clearedLessons) currentPlayer.clearedLessons = [];
       if (!currentPlayer.wrongQuestions) currentPlayer.wrongQuestions = {};
 
       selectHeroByNum(heroParam);
@@ -473,22 +508,34 @@
     document.getElementById('monsterHpBar').style.width = Math.max(0, (activeMonster.currentHp / activeMonster.maxHp) * 100) + '%';
   }
 
-  // 輔助函式：標準化答案並判斷是否為是非題
+  // 輔助函式：標準化答案並精準判斷是非題（O/X）或選擇題（A/B/C/D）
   function getNormalizedQuestionMeta(qObj) {
     const opts = qObj.options || {};
     let ans = String(qObj.answer || "").trim().toUpperCase();
-    const isTfAnswer = ["O", "○", "是", "對", "TRUE", "T", "正確", "X", "×", "否", "錯", "FALSE", "F", "錯誤"].includes(ans);
-    if (["O", "○", "是", "對", "TRUE", "T", "正確"].includes(ans)) ans = "A";
-    else if (["X", "×", "否", "錯", "FALSE", "F", "錯誤"].includes(ans)) ans = "B";
 
-    const hasCD = (opts.C && opts.C.trim() !== "") || (opts.D && opts.D.trim() !== "");
-    const isTrueFalse = isTfAnswer || !hasCD;
+    const tfTrueList = ["O", "○", "◯", "是", "對", "TRUE", "T", "正確"];
+    const tfFalseList = ["X", "×", "✕", "否", "錯", "FALSE", "F", "錯誤"];
+    const isTfAnswer = tfTrueList.includes(ans) || tfFalseList.includes(ans);
+
+    if (tfTrueList.includes(ans)) ans = "A";
+    else if (tfFalseList.includes(ans)) ans = "B";
+
+    const optA = (opts.A || "").trim();
+    const optB = (opts.B || "").trim();
+    const optC = (opts.C || "").trim();
+    const optD = (opts.D || "").trim();
+    const hasCD = optC !== "" || optD !== "";
+
+    // 只有當答案明確為 O/X，或 C/D 空白且 A/B 皆為空或為預設是非字樣時，才判定為是非題
+    const isEmptyOptions = (optA === "" && optB === "" && !hasCD);
+    const isAbTrueFalseWords = !hasCD && /^(⭕|O|○|是|對|正確)/.test(optA) && /^(❌|X|×|否|錯|錯誤)/.test(optB);
+    const isTrueFalse = isTfAnswer || isEmptyOptions || isAbTrueFalseWords;
 
     return {
       isTrueFalse,
       correctKey: ans,
-      labelA: (opts.A && opts.A.trim() !== "") ? opts.A.trim() : "⭕ 是（正確）",
-      labelB: (opts.B && opts.B.trim() !== "") ? opts.B.trim() : "❌ 否（錯誤）"
+      labelA: optA !== "" ? optA : "⭕ 是（正確）",
+      labelB: optB !== "" ? optB : "❌ 否（錯誤）"
     };
   }
 
@@ -780,6 +827,7 @@
     const snapRounds = pendingRounds, snapScore = pendingScore, snapCorrect = pendingCorrectCount, snapCaught = pendingNewCaught.length;
 
     const payload = {
+      action: "saveProgress",
       playerName: currentPlayer.name, subject: currentSubject, lesson: currentLesson,
       sessionScore: snapScore, correctCount: snapCorrect, newCaughtCount: snapCaught,
       note: `滿${snapRounds}題背景自動存檔`, clearedLessons: currentPlayer.clearedLessons,
@@ -835,6 +883,7 @@
 
     const url = localStorage.getItem(STORAGE_URL_KEY) || DEFAULT_GAS_URL;
     const payload = {
+      action: "saveProgress",
       playerName: currentPlayer.name, subject: currentSubject, lesson: currentLesson,
       sessionScore: pendingScore, correctCount: pendingCorrectCount, newCaughtCount: pendingNewCaught.length,
       note: `${modeLabel}結算`, clearedLessons: currentPlayer.clearedLessons,
