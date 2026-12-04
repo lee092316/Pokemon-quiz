@@ -6,7 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>寶可夢全科對戰大廳 v3.4</title>
+  <title>寶可夢全科對戰大廳 v3.5</title>
   <style>
     body { font-family: system-ui, -apple-system, sans-serif; background: #1b1b2f; color: #333; display: flex; justify-content: center; padding: 12px; margin: 0; user-select: none; overflow-x: hidden; }
     .card { background: #fdfdfd; padding: 18px; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.5); max-width: 720px; width: 100%; position: relative; min-height: 580px; display: flex; flex-direction: column; justify-content: space-between; box-sizing: border-box; border: 4px solid #ffcb05; }
@@ -61,8 +61,13 @@
     .hub-card-sub { font-size: 11px; opacity: 0.85; line-height: 1.35; }
     .hub-badge { font-size: 10px; padding: 2px 6px; border-radius: 8px; font-weight: bold; }
 
+    /* 年級快速篩選膠囊列 */
+    .grade-filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 4px 0; }
+    .btn-grade-chip { width: auto; padding: 4px 12px; font-size: 12px; margin: 0; border-radius: 16px; background: #e2e8f0; color: #334155; border: 1px solid #cbd5e1; }
+    .btn-grade-chip.active { background: #2a75bb; color: #fff; border-color: #2a75bb; }
+
     /* 科目與課次選單 */
-    .grid-buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; margin-top: 10px; }
+    .grid-buttons { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; margin-top: 8px; }
     .btn-subject { background: #ff9700; font-size: 17px; padding: 16px 10px; margin: 0; }
     .btn-subject:hover:not(:disabled) { background: #e65100; }
     .btn-lesson { background: #e8f0fe; color: #2a75bb; border: 2px solid #2a75bb; font-size: 15px; padding: 14px 8px; margin: 0; }
@@ -139,8 +144,11 @@
   <!-- 頁面 1: 雲端連線與多人 PK 登入區 -->
   <div id="viewLogin" class="view active">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-      <span style="background:#2a75bb; color:#ffcb05; font-size:12px; font-weight:bold; padding:3px 9px; border-radius:12px;">大廳版 v3.4</span>
-      <button class="btn-nav" style="background:#00897b; font-size:12px; padding:4px 10px;" onclick="forceReloadLatest()">🔄 檢查並更新最新版</button>
+      <span style="background:#2a75bb; color:#ffcb05; font-size:12px; font-weight:bold; padding:3px 9px; border-radius:12px;">大廳版 v3.5</span>
+      <div style="display:flex; gap:6px;">
+        <button class="btn-nav" style="background:#455a64; font-size:12px; padding:4px 10px;" onclick="location.href='admin.html'">🛠️ 後台</button>
+        <button class="btn-nav" style="background:#00897b; font-size:12px; padding:4px 10px;" onclick="forceReloadLatest()">🔄 更新</button>
+      </div>
     </div>
     <h1>⚡ 寶可夢全科對戰競賽</h1>
 
@@ -203,9 +211,10 @@
       </div>
     </div>
 
-    <!-- 步驟 A: 選科目 -->
+    <!-- 步驟 A: 選科目（含年級快速篩選） -->
     <div id="subjectStep">
-      <div style="font-weight:bold; color:#333; margin-bottom:4px;">📚 第一步：請選擇挑戰科目</div>
+      <div style="font-weight:bold; color:#333; margin-bottom:2px;">📚 第一步：請選擇挑戰科目</div>
+      <div class="grade-filter-bar" id="gradeFilterBar"></div>
       <div class="grid-buttons" id="subjectGrid"></div>
     </div>
 
@@ -269,6 +278,7 @@
   let selectedHeroNum = "0025";
   let pendingLoginIdx = -1;
   let viewingPokedexPlayerName = "";
+  let selectedGradeFilter = "ALL";
   let currentSubject = "";
   let currentLesson = "";
 
@@ -382,7 +392,7 @@
     pkGrid.innerHTML = allPlayers.map(p => `
       <div class="pk-card">
         <div class="pk-name">👤 ${escapeHtml(p.name)}</div>
-        <div class="pk-stat">累計積分：<span class="pk-score-num">${p.totalScore}</span></div>
+        <div class="pk-stat">累計積分：<span class="pk-score-num">${p.totalScore || 0}</span></div>
         <div class="pk-stat">收服寶可夢：<strong>${(p.pokedex || []).length}</strong> 隻</div>
         <div class="pk-stat">已通關課次：<strong>${(p.clearedLessons || []).length}</strong> 課</div>
       </div>
@@ -474,7 +484,7 @@
     document.getElementById("cloudRuleText").innerText = `HP ${cloudSettings.hpMultiplier}x / ATK ${cloudSettings.atkMultiplier}x`;
     document.getElementById("cloudRoundsText").innerText = cloudSettings.uploadRounds;
     document.getElementById("lobbyPlayerName").innerText = currentPlayer.name;
-    document.getElementById("lobbyPlayerScore").innerText = currentPlayer.totalScore;
+    document.getElementById("lobbyPlayerScore").innerText = currentPlayer.totalScore || 0;
     renderPokedexTabsAndGrid();
     renderChatMessages();
     refreshChatMessages(false);
@@ -591,19 +601,52 @@
     chatPollTimer = null;
   }
 
-  /* 科目、課次、Road Map 與跳轉至 game.html */
+  /* 年級篩選 ＋ 科目、課次、Road Map 與跳轉至 game.html */
+  function extractGradePrefix(subName) {
+    const m = String(subName || "").match(/^([一二三四五六][上下])/);
+    return m ? m[1] : "其他";
+  }
+
+  function setGradeFilter(gradeTag) {
+    selectedGradeFilter = gradeTag;
+    backToSubjects();
+  }
+
   function backToSubjects() {
     document.getElementById("subjectStep").style.display = "block";
     document.getElementById("lessonStep").style.display = "none";
     document.getElementById("roadmapStep").style.display = "none";
 
     const subjects = Array.from(new Set(allQuestions.map(q => q.subject)));
+    const filterBar = document.getElementById("gradeFilterBar");
     const grid = document.getElementById("subjectGrid");
+
     if (subjects.length === 0) {
+      filterBar.innerHTML = "";
       grid.innerHTML = `<div style="grid-column:1/-1; color:#c62828;">雲端題庫目前沒有題目，請先在管理後台新增題目！</div>`;
       return;
     }
-    grid.innerHTML = subjects.map(sub => {
+
+    // 自動萃取現有年級標籤（如：三上、四下）建立快速篩選列
+    const grades = Array.from(new Set(subjects.map(extractGradePrefix)));
+    if (grades.length > 1) {
+      if (selectedGradeFilter !== "ALL" && !grades.includes(selectedGradeFilter)) {
+        selectedGradeFilter = "ALL";
+      }
+      filterBar.innerHTML = [
+        `<button class="btn-grade-chip ${selectedGradeFilter === 'ALL' ? 'active' : ''}" onclick="setGradeFilter('ALL')">全部年級 (${subjects.length})</button>`,
+        ...grades.map(g => `<button class="btn-grade-chip ${selectedGradeFilter === g ? 'active' : ''}" onclick="setGradeFilter('${escapeAttr(g)}')">${escapeHtml(g)}</button>`)
+      ].join("");
+    } else {
+      filterBar.innerHTML = "";
+      selectedGradeFilter = "ALL";
+    }
+
+    const filteredSubjects = selectedGradeFilter === "ALL"
+      ? subjects
+      : subjects.filter(sub => extractGradePrefix(sub) === selectedGradeFilter);
+
+    grid.innerHTML = filteredSubjects.map(sub => {
       const count = allQuestions.filter(q => q.subject === sub).length;
       return `<button class="btn-subject" onclick="selectSubject('${escapeAttr(sub)}')">📘 ${escapeHtml(sub)}<div style="font-size:12px; font-weight:normal; margin-top:4px;">共 ${count} 題</div></button>`;
     }).join("");
